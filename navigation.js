@@ -509,6 +509,8 @@
     function closeAllDropdowns(dismiss = true) {
         header?.classList.remove('desktop-dropdown-open');
         navLinks.querySelectorAll('.nav-dropdown, .nav-dropdown-nested').forEach(dropdown => {
+            clearDesktopGrace(dropdown);
+            dropdown.removeAttribute('data-nav-pinned');
             dropdown.classList.remove('mobile-dropdown-open');
             dropdown.removeAttribute('data-nav-scrollable');
             dropdown.querySelector(':scope > :is(.dropdown-menu, .dropdown-menu-nested)')
@@ -582,6 +584,27 @@
         });
     }
 
+    function addSongbookShortcut() {
+        const about = navLinks.querySelector('.nav-dropdown > a[href*="about.html"]')?.parentElement;
+        const menu = about?.querySelector(':scope > .dropdown-menu');
+        const songbook = menu?.querySelector('.dropdown-menu-nested a[href*="songbook.html"]');
+        if (!songbook || menu.querySelector(':scope > li:not(.nav-dropdown-nested) > a[href*="songbook.html"]')) return;
+
+        // Preserve page-relative URLs, language and feature controls from Tools.
+        const item = document.createElement('li');
+        item.append(songbook.cloneNode(true));
+        menu.firstElementChild.after(item);
+    }
+
+    function revealMobileOptions(dropdown) {
+        // Scroll only the drawer, keeping the heading and first choices together.
+        const bounds = navLinks.getBoundingClientRect();
+        const section = dropdown.getBoundingClientRect();
+        const overflow = section.bottom - bounds.bottom;
+        if (overflow > 0) navLinks.scrollTop += Math.min(overflow, section.top - bounds.top);
+        else if (section.top < bounds.top) navLinks.scrollTop += section.top - bounds.top;
+    }
+
     function initDelegatedNavigation() {
         if (navLinks.dataset.delegatedInit === 'true') return;
         navLinks.dataset.delegatedInit = 'true';
@@ -603,7 +626,23 @@
             // 3. Identification
             const parentDropdown = link.closest('.nav-dropdown');
             const isToggle = parentDropdown && link.parentNode === parentDropdown;
-            const isNestedToggle = link.closest('.nav-dropdown-nested') && link.classList.contains('dropdown-arrow'); // Nested arrows often handle click
+            const nestedDropdown = link.closest('.nav-dropdown-nested');
+            const isNestedToggle = nestedDropdown && link.parentNode === nestedDropdown;
+
+            // Labels retain their destinations. The arrow holds the menu via focus.
+            if (mode === 'DESKTOP' && (isToggle || isNestedToggle) && target.closest('.dropdown-arrow')) {
+                e.preventDefault();
+                const dropdown = isToggle ? parentDropdown : nestedDropdown;
+                if (dropdown.hasAttribute('data-nav-pinned')) {
+                    if (isNestedToggle) closeNestedDropdown(dropdown);
+                    else closeAllDropdowns();
+                } else {
+                    link.focus({ preventScroll: true });
+                    dropdown.setAttribute('data-nav-pinned', '');
+                    openDesktopDropdown(dropdown);
+                }
+                return;
+            }
 
             // ============================================
             // MOBILE / TABLET INTERACTION MODEL
@@ -663,18 +702,19 @@
                     // Let CSS handle display via mobile-dropdown-open class
                     link.setAttribute('aria-expanded', newState);
                     updateDropdownArrow(parentDropdown);
+                    if (newState) revealMobileOptions(parentDropdown);
                     return;
                 }
 
                 // Handle Nested Dropdowns
-                const nestedDropdown = link.closest('.nav-dropdown-nested');
-                if (nestedDropdown && link.parentNode === nestedDropdown) {
+                if (isNestedToggle) {
                     e.preventDefault();
                     e.stopPropagation();
                     nestedDropdown.classList.toggle('mobile-dropdown-open');
                     const expanded = nestedDropdown.classList.contains('mobile-dropdown-open');
                     link.setAttribute('aria-expanded', expanded);
                     updateDropdownArrow(nestedDropdown);
+                    if (expanded) revealMobileOptions(nestedDropdown);
                     return;
                 }
             }
@@ -702,11 +742,56 @@
     // ACCESSIBILITY: KEYBOARD NAVIGATION
     // ============================================
 
+    const desktopCloseTimers = new WeakMap();
+
+    function clearDesktopGrace(dropdown) {
+        clearTimeout(desktopCloseTimers.get(dropdown));
+        desktopCloseTimers.delete(dropdown);
+        dropdown.removeAttribute('data-nav-grace');
+    }
+
+    function bindDesktopDropdown(dropdown, toggle) {
+        const open = () => openDesktopDropdown(dropdown);
+        const collapse = () => {
+            clearDesktopGrace(dropdown);
+            if (getNavMode() !== 'DESKTOP' || dropdown.matches(':hover, :focus-within')) return;
+            toggle.setAttribute('aria-expanded', 'false');
+            if (!navLinks.querySelector('.nav-dropdown > a[aria-expanded="true"]')) {
+                header.classList.remove('desktop-dropdown-open');
+            }
+        };
+        dropdown.addEventListener('mouseenter', open);
+        dropdown.addEventListener('mouseleave', () => {
+            if (getNavMode() !== 'DESKTOP' || dropdown.hasAttribute('data-nav-dismissed')) return;
+            dropdown.setAttribute('data-nav-grace', '');
+            desktopCloseTimers.set(dropdown, setTimeout(collapse, 400));
+        });
+        dropdown.addEventListener('focusout', event => {
+            if (dropdown.contains(event.relatedTarget)) return;
+            dropdown.removeAttribute('data-nav-pinned');
+            queueMicrotask(collapse);
+        });
+        dropdown.addEventListener('focusin', event => {
+            if (!dropdown.contains(event.relatedTarget)) open();
+        });
+        return open;
+    }
+
     function openDesktopDropdown(dropdown) {
         if (getNavMode() !== 'DESKTOP') return;
         const toggle = dropdown.querySelector(':scope > a');
         const menu = dropdown.querySelector(':scope > :is(.dropdown-menu, .dropdown-menu-nested)');
         if (!toggle || !menu) return;
+        clearDesktopGrace(dropdown);
+        if (dropdown.classList.contains('nav-dropdown')) {
+            for (const sibling of navLinks.querySelectorAll('.nav-dropdown')) {
+                if (sibling === dropdown) continue;
+                clearDesktopGrace(sibling);
+                sibling.setAttribute('data-nav-dismissed', '');
+                sibling.removeAttribute('data-nav-pinned');
+                sibling.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+            }
+        }
         const scrollTop = menu.scrollTop;
         const inline = dropdown.classList.contains('nav-dropdown-nested') &&
             dropdown.closest('.nav-dropdown[data-nav-scrollable]');
@@ -752,6 +837,8 @@
     }
 
     function closeNestedDropdown(dropdown) {
+        clearDesktopGrace(dropdown);
+        dropdown.removeAttribute('data-nav-pinned');
         dropdown.setAttribute('data-nav-dismissed', '');
         const toggle = dropdown.querySelector(':scope > a');
         toggle?.setAttribute('aria-expanded', 'false');
@@ -772,18 +859,7 @@
             if (!toggle || !menu) return;
             if (dropdown.dataset.keyboardInit === 'true') return;
             dropdown.dataset.keyboardInit = 'true';
-            const open = () => openDesktopDropdown(dropdown);
-            const updateLayer = () => queueMicrotask(() => {
-                header.classList.toggle('desktop-dropdown-open', getNavMode() === 'DESKTOP' &&
-                    Array.from(navDropdowns).some(item => !item.hasAttribute('data-nav-dismissed') &&
-                        (item.matches(':hover') || item.contains(document.activeElement))));
-            });
-            dropdown.addEventListener('mouseenter', open);
-            dropdown.addEventListener('mouseleave', updateLayer);
-            dropdown.addEventListener('focusout', updateLayer);
-            dropdown.addEventListener('focusin', event => {
-                if (!dropdown.contains(event.relatedTarget)) open();
-            });
+            const open = bindDesktopDropdown(dropdown, toggle);
             toggle.addEventListener('keydown', event => {
                 if (getNavMode() === 'DESKTOP' && event.key === 'ArrowDown') {
                     event.preventDefault();
@@ -834,11 +910,7 @@
             const menu = dropdown.querySelector(':scope > .dropdown-menu-nested');
             if (!toggle || !menu) return;
             dropdown.dataset.keyboardInit = 'true';
-            const open = () => openDesktopDropdown(dropdown);
-            dropdown.addEventListener('mouseenter', open);
-            dropdown.addEventListener('focusin', event => {
-                if (!dropdown.contains(event.relatedTarget)) open();
-            });
+            const open = bindDesktopDropdown(dropdown, toggle);
             toggle.addEventListener('keydown', event => {
                 if (getNavMode() !== 'DESKTOP') return;
                 if (['ArrowRight', 'Enter', ' '].includes(event.key)) {
@@ -1123,6 +1195,7 @@
         }
 
         ensureDevotionDropdownLinks();
+        addSongbookShortcut();
         initDelegatedNavigation();
         initKeyboardNavigation();
         initThemeToggle();

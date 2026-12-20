@@ -325,7 +325,7 @@ html:root body header[data-gpbc-drawer] #darkModeToggle[data-drawer-toggle] { di
 }
 
 @media (min-width: 1025px) {
-    html:root body header[data-gpbc-drawer] #nav-links :is(.nav-dropdown, .nav-dropdown-nested):where(:hover, :focus-within) > :is(.dropdown-menu, .dropdown-menu-nested) {
+    html:root body header[data-gpbc-drawer] #nav-links :is(.nav-dropdown, .nav-dropdown-nested):where(:hover, :focus-within, [data-nav-grace]) > :is(.dropdown-menu, .dropdown-menu-nested) {
         display: block !important;
         visibility: visible !important;
         opacity: 1 !important;
@@ -340,6 +340,9 @@ html:root body header[data-gpbc-drawer] #darkModeToggle[data-drawer-toggle] { di
     }
     html:root body header[data-gpbc-drawer] .nav-links { overflow: visible !important; }
     html:root body header[data-gpbc-drawer] #nav-links :is(.dropdown-menu, .dropdown-menu-nested) {
+        /* Keep the pointer over the menu while crossing from either trigger. */
+        margin-top: 0 !important;
+        margin-left: 0 !important;
         --nav-menu-shift: 0px;
         --nav-menu-lift: 0px;
         --nav-menu-max-height: none;
@@ -365,7 +368,7 @@ html:root body header[data-gpbc-drawer] #darkModeToggle[data-drawer-toggle] { di
         transform: none !important;
         overflow: visible !important;
     }
-    html:root body header[data-gpbc-drawer] #nav-links .nav-dropdown[data-nav-scrollable] > .dropdown-menu .nav-dropdown-nested:where(:hover, :focus-within):not([data-nav-dismissed]) > .dropdown-menu-nested {
+    html:root body header[data-gpbc-drawer] #nav-links .nav-dropdown[data-nav-scrollable] > .dropdown-menu .nav-dropdown-nested:where(:hover, :focus-within, [data-nav-grace]):not([data-nav-dismissed]) > .dropdown-menu-nested {
         display: block !important;
     }
     html:root body header[data-gpbc-drawer] #nav-links [data-nav-dismissed] > :is(.dropdown-menu, .dropdown-menu-nested) {
