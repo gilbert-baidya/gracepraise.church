@@ -634,8 +634,13 @@
                 e.preventDefault();
                 const dropdown = isToggle ? parentDropdown : nestedDropdown;
                 if (dropdown.hasAttribute('data-nav-pinned')) {
-                    if (isNestedToggle) closeNestedDropdown(dropdown);
-                    else closeAllDropdowns();
+                    if (isNestedToggle) {
+                        closeNestedDropdown(dropdown);
+                        // A pointer dismissal should release About for sibling hover.
+                        link.blur();
+                    } else {
+                        closeAllDropdowns();
+                    }
                 } else {
                     link.focus({ preventScroll: true });
                     dropdown.setAttribute('data-nav-pinned', '');
