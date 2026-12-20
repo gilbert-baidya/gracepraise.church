@@ -760,7 +760,18 @@
                 header.classList.remove('desktop-dropdown-open');
             }
         };
-        dropdown.addEventListener('mouseenter', open);
+        dropdown.addEventListener('mouseenter', () => {
+            if (getNavMode() !== 'DESKTOP') return;
+            // Hover must not hide a focused submenu or override a pinned heading.
+            const focused = document.activeElement?.closest('.nav-dropdown');
+            if (focused && navLinks.contains(focused) && focused !== dropdown.closest('.nav-dropdown') &&
+                (focused.querySelector('[data-nav-pinned]') || focused.hasAttribute('data-nav-pinned') ||
+                    focused.querySelector('.dropdown-menu')?.contains(document.activeElement))) {
+                dropdown.setAttribute('data-nav-dismissed', '');
+                return;
+            }
+            open();
+        });
         dropdown.addEventListener('mouseleave', () => {
             if (getNavMode() !== 'DESKTOP' || dropdown.hasAttribute('data-nav-dismissed')) return;
             dropdown.setAttribute('data-nav-grace', '');
