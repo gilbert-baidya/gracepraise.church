@@ -59,25 +59,18 @@ test('saved holiday source identity survives normalization and a failed Sheets r
   expect(deletions[0].event.date).toBe('2026-12-13');
 });
 
-test('all holiday JSON-LD windows match the shared activity and ICS schedule', async ({ page }) => {
+test('homepage lists flyers without duplicating the dedicated Event markup', async ({ page }) => {
   await page.goto('/index.html');
-  const schedules = await page.evaluate(() => {
-    const records = [...document.querySelectorAll('script[type="application/ld+json"]')]
-      .flatMap(script => {
-        const value = JSON.parse(script.textContent || '{}');
-        return value['@graph'] || [value];
-      }).filter(value => value['@type'] === 'Event');
-    return (window as any).GPBC_HOME_ACTIVITIES.filter((activity: any) => activity.type === 'flyer')
-      .map((activity: any) => ({
-        expectedStart: activity.date + 'T' + activity.start + ':00-08:00',
-        record: records.find(record => record.startDate.startsWith(activity.date))
-      }));
-  });
-  expect(schedules).toHaveLength(4);
-  for (const schedule of schedules) {
-    expect(schedule.record.startDate).toBe(schedule.expectedStart);
-    expect(schedule.record).not.toHaveProperty('endDate');
-  }
+  const records = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts =>
+    scripts.flatMap(script => {
+      const value = JSON.parse(script.textContent || '{}');
+      return value['@graph'] || [value];
+    }));
+  expect(records.filter(record => record['@type'] === 'Event')).toHaveLength(0);
+  expect(records.filter(record => record['@id'] === 'https://gracepraise.church/#church')).toHaveLength(1);
+  const dates = await page.evaluate(() => (window as any).GPBC_HOME_ACTIVITIES
+    .filter((item: any) => item.publicAtChurch).map((item: any) => item.date));
+  expect(dates).toEqual(expect.arrayContaining(['2026-12-20', '2026-12-25', '2026-12-31', '2027-01-01']));
 });
 
 for (const mode of ['normal storage', 'blocked writes']) {
@@ -187,9 +180,9 @@ for (const language of ['en', 'bn']) {
     await expect(page.locator('#specialEventBanner .event-label')).toContainText(names[1]);
     await expect(page.locator('#specialEventBanner [data-unit="hours"]')).toHaveText('01');
     await expect(page.locator('#specialEventBanner time')).toHaveAttribute('datetime', '2027-01-01T03:00:00.000Z');
-    const structured = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts =>
-      scripts.map(script => JSON.parse(script.textContent || '{}')).find(value => value['@type'] === 'Event'));
-    expect(structured.startDate).toBe('2026-12-31T19:00:00-08:00');
+    const flyer = await page.evaluate(() => (window as any).GPBC_HOME_ACTIVITIES
+      .find((item: any) => item.slug === 'gratitude-dec31'));
+    expect(flyer).toMatchObject({ date: '2026-12-31', start: '19:00', publicAtChurch: true });
   });
 }
 

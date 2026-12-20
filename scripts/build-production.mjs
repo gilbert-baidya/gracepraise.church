@@ -1,3 +1,4 @@
+import { publishEvents } from './event-pages.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -179,10 +180,13 @@ export async function assembleProduction({ root, trackedFiles, verify = verifyPr
         }
         const expectedFiles = [...files];
         const homepage = path.join(output, 'index.html');
-        const markup = await fs.readFile(homepage, 'utf8');
+        let markup = await fs.readFile(homepage, 'utf8');
         if (markup.includes('<!-- HOME_ACTIVITY_THEME_START -->')) {
             const context = { window: {} };
             runInNewContext(await fs.readFile(path.join(root, 'js/home-activities.js'), 'utf8'), context);
+            if (markup.includes('<!-- PUBLIC_EVENT_LINKS -->')) {
+                markup = await publishEvents(output, markup, context.window.GPBC_HOME_ACTIVITIES, expectedFiles);
+            }
             const theme = context.renderHomeActivityShell(context.window.GPBC_HOME_ACTIVITIES[0]);
             await fs.writeFile(homepage, markup.replace(
                 /<!-- HOME_ACTIVITY_THEME_START -->[\s\S]*?<!-- HOME_ACTIVITY_THEME_END -->/u,

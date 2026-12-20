@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
+import { runInNewContext } from 'node:vm';
+import { publicActivities } from '../scripts/event-pages.mjs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -207,15 +209,40 @@ test('real production artifact includes major site routes/assets and excludes al
         'shared/website-control-runtime.js', 'data/bible/index/niv1984.json', 'content/settings/logo.json',
         ...PRESENTATION_RUNTIME_FILES]) {
         assert.ok(files.includes(required), required);
-        assert.deepEqual(await fs.readFile(path.join(output, required)), await fs.readFile(path.join(repository, required)));
+        if (!['index.html', 'sitemap.xml'].includes(required)) {
+            assert.deepEqual(await fs.readFile(path.join(output, required)), await fs.readFile(path.join(repository, required)));
+        }
     }
     assert.ok(files.every(isProductionFile));
     const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: repository }).toString().split('\0').filter(Boolean);
-    assert.deepEqual([...files].sort(), [...new Set([...tracked, ...PRESENTATION_RUNTIME_FILES, GALLERY_MANIFEST_FILE])].filter(isProductionFile).sort());
+    const read = file => fs.readFile(path.join(output, file), 'utf8');
+    const home = await read('index.html');
+    const sitemap = await read('sitemap.xml');
+    const activities = runInNewContext(await read('js/home-activities.js') + '\nwindow.GPBC_HOME_ACTIVITIES', { window: {} });
+    const calendar = runInNewContext(await read('events.js') + '\nevents');
+    const generated = publicActivities(activities, calendar).map(entry => `events/${entry.date}-${entry.slug}.html`);
+    assert.ok(generated.length >= 4);
+    for (const file of generated) {
+        const html = await read(file);
+        const url = 'https://gracepraise.church/' + file;
+        assert.ok(html.includes(`rel="canonical" href="${url}"`));
+        const active = !html.includes('content="noindex"');
+        assert.equal(sitemap.includes('<loc>' + url + '</loc>'), active);
+        assert.equal(home.includes('href="/' + file + '"'), active);
+        const scripts = [...html.matchAll(/<script type="application\/ld\+json">(.+)<\/script>/g)];
+        assert.equal(scripts.length, active ? 1 : 0);
+        if (active) {
+            const event = JSON.parse(scripts[0][1]);
+            assert.equal(event.url, url);
+            assert.equal(event['@type'], 'Event');
+            assert.ok(files.includes(new URL(event.image).pathname.slice(1)));
+        }
+    }
+    assert.deepEqual([...files].sort(), [...new Set([...tracked, ...generated, ...PRESENTATION_RUNTIME_FILES, GALLERY_MANIFEST_FILE])].filter(isProductionFile).sort());
     const published = new Set(files);
     const sourceFiles = new Set(tracked);
     for (const file of files.filter(file => /\.(?:html|css|js|mjs)$/u.test(file))) {
-        const text = await fs.readFile(path.join(repository, file), 'utf8');
+        const text = await read(file);
         const references = /(?:\b(?:src|href)\s*=\s*|\bfrom\s*|\bimport\s*\(\s*|\bfetch\s*\(\s*|\burl\(\s*)["']([^"']+)["']/gu;
         for (const match of text.matchAll(references)) {
             const reference = match[1].split(/[?#]/u)[0];
