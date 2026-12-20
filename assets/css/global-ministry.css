@@ -1,8 +1,8 @@
 /* Scoped, lightweight reading layout for the global ministry landing pages. */
 :root { color-scheme: light dark; --gm-bg:#f8f7f3; --gm-surface:#fff; --gm-text:#142334; --gm-muted:#34465a; --gm-accent:#164e73; --gm-line:#cbd5dc; --gm-button:#174b68; --gm-button-text:#fff; --gm-focus:#885100; }
 @media (prefers-color-scheme: dark) { :root { --gm-bg:#0c1823; --gm-surface:#142635; --gm-text:#f3f6fb; --gm-muted:#d1dce8; --gm-accent:#a4d9fd; --gm-line:#496171; --gm-button:#b8def7; --gm-button-text:#0c2335; --gm-focus:#ffd17d; } }
-@font-face { font-family:'Noto Sans Bengali'; src:url('../fonts/notosansbengali/notosansbengali-400.woff2') format('woff2'); font-weight:400; font-display:swap; unicode-range:U+0980-09FF; }
-@font-face { font-family:'Noto Sans Bengali'; src:url('../fonts/notosansbengali/notosansbengali-600.woff2') format('woff2'); font-weight:600; font-display:swap; unicode-range:U+0980-09FF; }
+@font-face { font-family:'Noto Sans Bengali'; src:url('../fonts/notosansbengali/notosansbengali-400.woff2') format('woff2'); font-weight:400; font-display:swap; unicode-range:U+0964-0965,U+0980-09FF; }
+@font-face { font-family:'Noto Sans Bengali'; src:url('../fonts/notosansbengali/notosansbengali-600.woff2') format('woff2'); font-weight:600; font-display:swap; unicode-range:U+0964-0965,U+0980-09FF; }
 * { box-sizing:border-box; }
 body.global-ministry { margin:0; background:var(--gm-bg); color:var(--gm-text); font: 1rem/1.7 'Noto Sans Bengali', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow-wrap:anywhere; }
 .global-ministry a { color:var(--gm-accent); text-decoration:underline; text-underline-offset:.2em; }
