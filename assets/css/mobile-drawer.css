@@ -325,6 +325,10 @@ html:root body header[data-gpbc-drawer] #darkModeToggle[data-drawer-toggle] { di
 }
 
 @media (min-width: 1025px) {
+    html:root body header[data-gpbc-drawer] #nav-links .dropdown-arrow {
+        margin-left: 0 !important;
+        padding-inline: 4px !important;
+    }
     html:root body header[data-gpbc-drawer] #nav-links :is(.nav-dropdown, .nav-dropdown-nested):where(:hover, :focus-within, [data-nav-grace]) > :is(.dropdown-menu, .dropdown-menu-nested) {
         display: block !important;
         visibility: visible !important;
