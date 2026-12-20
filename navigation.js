@@ -823,7 +823,9 @@
         if (!inline) {
             const available = Math.max(0, innerHeight - minimumTop - 12);
             menu.style.setProperty('--nav-menu-max-height', `${available}px`);
-            dropdown.toggleAttribute('data-nav-scrollable', box.height > available);
+            // Fractional height differences can round to zero scrollable pixels.
+            dropdown.toggleAttribute('data-nav-scrollable', box.height > available &&
+                menu.scrollHeight > menu.clientHeight);
         }
         const constrainedBox = menu.getBoundingClientRect();
         if (parentMenu && !inline) {
