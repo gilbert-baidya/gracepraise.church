@@ -99,14 +99,12 @@ export function eventHtml({ event, bn, active }) {
 <meta property="og:image" content="${escape(image)}">
 <meta property="og:url" content="${url}">
 ${active ? '<script type="application/ld+json">' + schema + '</script>' : '<meta name="robots" content="noindex">'}
-<style>
-body{max-width:54rem;margin:auto;padding:1rem 5vw 3rem;background:#fffdf8;color:#102033;font:1.1rem/1.55 system-ui;overflow-wrap:anywhere}
-a{color:#075e65} header a{display:flex;align-items:center;gap:1rem;font-weight:bold;text-decoration:none}
-main img{display:block;width:100%;height:auto;border-radius:.75rem}
-h1{font: bold clamp(2rem,5vw,3rem)/1.15 Georgia,serif}address{font-style:normal}
-</style></head><body>
-<header><a href="/"><img src="${escape(church.logo)}" width="64" height="64" alt="">${escape(church.name)}</a></header>
-<main><h1>${escape(name)}</h1>
+<link rel="stylesheet" href="/assets/css/global-ministry.css">
+</head><body class="global-ministry">
+<header class="mission-header"><div class="mission-wrap mission-header-inner">
+<a class="mission-brand" href="/"><img src="${escape(church.logo)}" width="58" height="58" alt="">${escape(church.name)}</a>
+</div></header>
+<main class="mission-wrap"><div class="mission-hero"><h1>${escape(name)}</h1>
 <p>${time(startDate)}${endDate ? ' – ' + time(endDate) : ''}</p>
 <img src="${escape(image)}" alt="" fetchpriority="high" ${image === church.image ? 'width="1000" height="750"' : 'width="1600" height="600"'}>
 <p>${escape(description)}</p>
@@ -114,7 +112,7 @@ ${bn ? '<p lang="bn">' + escape(bn) + '</p>' : ''}
 ${event.isAccessibleForFree ? '<p>Free admission</p>' : ''}
 <address>${escape(church.name)}<br>${escape(address.streetAddress)}, ${escape(address.addressLocality)}, ${escape(address.addressRegion)} ${escape(address.postalCode)}</address>
 <p><a href="/plan-visit.html">Plan your visit</a> · <a href="/calendar.html">Church calendar</a></p>
-</main></body></html>\n`;
+</div></main></body></html>\n`;
 }
 
 export async function publishEvents(output, homepage, activities, expectedFiles) {
