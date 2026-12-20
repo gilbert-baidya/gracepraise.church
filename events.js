@@ -1,4 +1,6 @@
 // Comprehensive Events Database for 2026-2036 (10 years)
+// To publish a confirmed one-off gathering at GPBC, set publicAtChurch: true
+// and a stable lowercase slug. Reuse the flyer's slug when both list the same event.
 const events = [
     // GPBC RECURRING WEEKLY EVENTS (Generated for next 10 years from Jan 2026)
     // 🎼 Friday 5:30 PM - Instrument Lesson

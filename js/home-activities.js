@@ -1,4 +1,7 @@
 window.GPBC_HOME_ACTIVITIES = [
+    // Public in-person flyers at GPBC also generate event pages on each production build.
+    // Set publicAtChurch only after confirming the venue, and free only for confirmed free admission.
+    // Use imageBase for new artwork outside the holiday collection.
     // Annual theme: edit this entry for a new year. Optional showUntil is an inclusive Pacific date.
     {
         type: 'theme', slug: 'church-theme', year: 2026,
@@ -7,26 +10,26 @@ window.GPBC_HOME_ACTIVITIES = [
         image: null, showUntil: null
     },
     {
-        type: 'flyer', date: '2026-12-20', slug: 'pre-christmas-dec20', label: 'Pre-Christmas Celebration',
+        type: 'flyer', publicAtChurch: true, date: '2026-12-20', slug: 'pre-christmas-dec20', label: 'Pre-Christmas Celebration',
         start: '17:00', calendarTitle: 'Pre-Christmas Celebration',
         portraitImageBn: 'images/events/holiday-2026/pre-christmas-dec20-phone-bn',
         en: 'GPBC Pre-Christmas Celebration — Sunday 20 December 2026, 5 PM Pacific Time. Join us with your family.',
         bn: 'প্রাক-বড়দিনের উৎসব — রবিবার, ২০ ডিসেম্বর ২০২৬, বিকেল ৫টা (প্যাসিফিক সময়)। বিশেষ পরিবেশনা: গোয়ালঘরের রাজা। উপাসনা, নাটক, সংগীত ও সহভাগিতা। সপরিবারে যোগ দিন।'
     },
     {
-        type: 'flyer', date: '2026-12-25', slug: 'christmas-day', label: 'Christmas Day',
+        type: 'flyer', publicAtChurch: true, date: '2026-12-25', slug: 'christmas-day', label: 'Christmas Day',
         start: '10:00', calendarTitle: 'Christmas Day Worship',
         en: 'GPBC Christmas Day worship — Friday 25 December 2026, breakfast at 10 AM, worship at 11 AM, fellowship meal afterwards. All times Pacific. Join us with your family.',
         bn: 'বড়দিনের উপাসনা — শুক্রবার, ২৫ ডিসেম্বর ২০২৬; সকাল ১০টায় প্রাতরাশ, সকাল ১১টায় উপাসনা, পরে সহভাগিতার ভোজ (প্যাসিফিক সময়)। সপরিবারে যোগ দিন।'
     },
     {
-        type: 'flyer', date: '2026-12-31', slug: 'gratitude-dec31', label: 'Year-end Gratitude',
+        type: 'flyer', publicAtChurch: true, date: '2026-12-31', slug: 'gratitude-dec31', free: true, label: 'Year-end Gratitude',
         start: '19:00', calendarTitle: 'Year-end Gratitude Service',
         en: 'GPBC Year-end gratitude service — Thursday 31 December 2026, 7 PM Pacific Time. Join us with your family.',
         bn: 'বর্ষশেষের কৃতজ্ঞতা উপাসনা — বৃহস্পতিবার, ৩১ ডিসেম্বর ২০২৬, সন্ধ্যা ৭টা (প্যাসিফিক সময়)। সপরিবারে যোগ দিন।'
     },
     {
-        type: 'flyer', date: '2027-01-01', slug: 'new-year-jan1', label: 'New Year Worship',
+        type: 'flyer', publicAtChurch: true, date: '2027-01-01', slug: 'new-year-jan1', label: 'New Year Worship',
         start: '10:00', calendarTitle: 'New Year Worship',
         en: 'GPBC New Year worship — Friday 1 January 2027, breakfast at 10 AM, worship at 11 AM Pacific Time. All times Pacific. Join us with your family.',
         bn: 'নববর্ষের উপাসনা — শুক্রবার, ১ জানুয়ারি ২০২৭; সকাল ১০টায় প্রাতরাশ, সকাল ১১টায় উপাসনা (প্যাসিফিক সময়)। সপরিবারে যোগ দিন।'

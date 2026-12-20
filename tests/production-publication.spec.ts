@@ -12,7 +12,24 @@ for (const route of routes) {
   test(`production artifact preserves ${route} and its existing local assets`, async ({ page, request }) => {
     const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
-    expect(await response?.body()).toEqual(await (await request.get(`${sourceBaseURL}${route}`)).body());
+    const source = await request.get(`${sourceBaseURL}${route}`);
+    if (route === '/index.html') {
+      const [before, after] = (await source.text()).split('<!-- PUBLIC_EVENT_LINKS -->');
+      const built = await response!.text();
+      expect(built.startsWith(before) && built.endsWith(after)).toBe(true);
+      const links = built.slice(before.length, -after.length);
+      const sitemap = await (await request.get('/sitemap.xml')).text();
+      const urls = [...sitemap.matchAll(/<loc>https:\/\/gracepraise\.church(\/events\/[^<]+)<\/loc>/g)]
+        .map(match => match[1]);
+      expect([...links.matchAll(/href="([^"]+)"/g)].map(match => match[1])).toEqual(urls);
+      for (const url of urls) {
+        const event = await request.get(url);
+        expect(event.status()).toBe(200);
+        expect(await event.text()).toContain(`"url":"https://gracepraise.church${url}"`);
+      }
+    } else {
+      expect(await response?.body()).toEqual(await source.body());
+    }
     await expect(page.locator('body')).toBeVisible();
     await expect(page).not.toHaveTitle(/404|Error response/i);
     const assets = await page.locator('script[src], link[rel="stylesheet"][href], img[src]').evaluateAll(nodes =>

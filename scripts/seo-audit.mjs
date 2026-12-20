@@ -108,6 +108,7 @@ function resolveLocalTarget(rawHref, currentFile, routeToFile) {
     return localFileForPath(url.pathname, routeToFile);
   }
   if (href.startsWith('//')) return null;
+  if (href.startsWith('?')) return currentFile;
 
   if (href.startsWith('/')) return localFileForPath(href, routeToFile);
   const currentDir = path.posix.dirname(currentFile.replaceAll(path.sep, '/'));
