@@ -105,48 +105,62 @@
     <!-- Structured Data: Pastor Profile -->
     <script type="application/ld+json">
     {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "ProfilePage",
-                "@id": "https://gracepraise.church/pastor/#webpage",
-                "url": "https://gracepraise.church/pastor/",
-                "name": "Rev. Gilbert Baidya | Founding Pastor at GPBC, San Bernardino",
-                "isPartOf": {
-                    "@id": "https://gracepraise.church/#website"
-                },
-                "mainEntity": {
-                    "@id": "https://gracepraise.church/pastor/#person"
-                }
-            },
-            {
-                "@type": "Person",
-                "@id": "https://gracepraise.church/pastor/#person",
-                "name": "Gilbert Simon Baidya",
-                "givenName": "Gilbert",
-                "additionalName": "Simon",
-                "familyName": "Baidya",
-                "honorificPrefix": "Rev.",
-                "honorificSuffix": "PhD",
-                "alternateName": [
-                    "Gilbert Baidya",
-                    "Gilbert S. Baidya",
-                    "Pastor Gilbert",
-                    "Rev. Gilbert S. Baidya",
-                    "Dr. Gilbert S. Baidya"
-                ],
-                "jobTitle": "Founding Pastor",
-                "description": "Founding pastor of Grace and Praise Bangladeshi Church in San Bernardino, California, serving families who worship in Bangla and English.",
-                "url": "https://gracepraise.church/pastor/",
-                "image": "https://gracepraise.church/images/pastor/gilbert-baidya-portrait.png",
-                "worksFor": {
-                    "@id": "https://gracepraise.church/#church",
-                    "name": "Grace and Praise Bangladeshi Church",
-                    "url": "https://gracepraise.church/"
-                }
-            }
-        ]
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ProfilePage",
+      "@id": "https://gracepraise.church/pastor/#webpage",
+      "url": "https://gracepraise.church/pastor/",
+      "name": "Rev. Gilbert Baidya | Founding Pastor at GPBC, San Bernardino",
+      "isPartOf": {
+        "@id": "https://gracepraise.church/#website"
+      },
+      "mainEntity": {
+        "@id": "https://gracepraise.church/pastor/#person"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://gracepraise.church/pastor/#person",
+      "name": "Gilbert Simon Baidya",
+      "givenName": "Gilbert",
+      "additionalName": "Simon",
+      "familyName": "Baidya",
+      "honorificPrefix": "Rev.",
+      "honorificSuffix": "PhD",
+      "alternateName": [
+        "Gilbert Baidya",
+        "Gilbert S. Baidya",
+        "Pastor Gilbert",
+        "Rev. Gilbert S. Baidya",
+        "Dr. Gilbert S. Baidya",
+        "Pastor Gilbert Baidya",
+        "Rev. Gilbert Baidya",
+        "Reverend Gilbert Simon Baidya",
+        "Dr. Gilbert Baidya",
+        "Dr. Gilbert Simon Baidya",
+        "গিলবার্ট সাইমন বৈদ্য"
+      ],
+      "jobTitle": "Founding Pastor",
+      "description": "Founding pastor of Grace and Praise Bangladeshi Church in San Bernardino, California, with Assemblies of God ministerial credentials, serving families who worship in Bangla and English.",
+      "url": "https://gracepraise.church/pastor/",
+      "image": "https://gracepraise.church/images/pastor/gilbert-baidya-portrait.png",
+      "worksFor": {
+        "@id": "https://gracepraise.church/#church",
+        "name": "Grace and Praise Bangladeshi Church",
+        "url": "https://gracepraise.church/"
+      },
+      "hasCredential": {
+        "@type": "EducationalOccupationalCredential",
+        "name": "Assemblies of God ministerial credentials",
+        "recognizedBy": {
+          "@type": "Organization",
+          "name": "Assemblies of God"
+        }
+      }
     }
+  ]
+}
     </script>
     <!-- Reserve the measured desktop fixed-header space before runtime/CSS settle. -->
     <style id="gpbc-desktop-header-reservation">
@@ -245,15 +259,15 @@
                     <div class="pastor-hero__content">
                         <span class="pastor-hero__eyebrow">Called to Serve</span>
                         <h1>Rev. Gilbert Simon Baidya, PhD</h1>
-                        <p class="pastor-hero__role">Founding Pastor</p>
+                        <p class="pastor-hero__role">Founding Pastor · <span lang="bn">গিলবার্ট সাইমন বৈদ্য</span></p>
                         <p class="pastor-hero__church">Grace and Praise Bangladeshi Church</p>
                         <p class="pastor-hero__intro">
-                            <span lang="en" data-lang="en">Pastor Gilbert Baidya and his wife, Dina, welcome you to GPBC in San Bernardino, California. Join us on Sundays at 5:00 PM as we sing, pray and study the Bible together in Bangla and English.</span>
+                            <span lang="en" data-lang="en">Pastor Gilbert Baidya and his wife, Dina, welcome you to GPBC in San Bernardino, California. He holds ministerial credentials from the Assemblies of God and welcomes people from every Christian tradition. Join us on Sundays at 5:00 PM as we sing, pray and study the Bible together in Bangla and English.</span>
                             <span lang="bn" data-lang="bn" style="display:none">ক্যালিফোর্নিয়ার সান বার্নার্ডিনোতে আমাদের মণ্ডলীতে আপনাকে স্বাগত জানাচ্ছেন পাস্টর গিলবার্ট ও তাঁর স্ত্রী দিনা। প্রতি রবিবার বিকেল ৫টায় আসুন, আমরা একসঙ্গে বাংলা ও ইংরেজিতে গান করি, প্রার্থনা করি আর বাইবেল থেকে শিখি।</span>
                         </p>
                         <div class="pastor-hero__ctas">
                             <a href="#story" class="pastor-btn pastor-btn--primary">Read My Story</a>
-                            <a href="https://www.youtube.com/@GracePraise.Church/streams" class="pastor-btn pastor-btn--secondary">Watch Messages</a>
+                            <a href="/sermons.html" class="pastor-btn pastor-btn--secondary">Watch Bangla Sermons</a>
                         </div>
                     </div>
                     <div class="pastor-hero__media">
