@@ -107,6 +107,32 @@ test.describe('Navigation - Burger Menu', () => {
 });
 
 test.describe('Navigation - Dropdown Menus', () => {
+  test('desktop dropdowns have continuous hover targets and arrow clicks hold them open', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Desktop pointer navigation');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/about.html');
+    await expect(page.locator('html')).toHaveAttribute('data-drawer-styles', 'ready');
+    const about = page.locator('#nav-links > .nav-dropdown').filter({
+      has: page.locator(':scope > a[href*="about.html"]')
+    }).first();
+    const trigger = about.locator(':scope > a');
+    await trigger.hover();
+    const menu = about.locator(':scope > .dropdown-menu');
+    await expect(menu).toBeVisible();
+    expect(await menu.evaluate(el => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().bottom)).toBeLessThanOrEqual(1);
+    const tools = menu.locator('.nav-dropdown-nested');
+    await tools.locator(':scope > a').hover();
+    const nested = tools.locator('.dropdown-menu-nested');
+    await expect(nested).toBeVisible();
+    expect(await nested.evaluate(el => el.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
+    await trigger.locator('.dropdown-arrow').click();
+    await page.mouse.move(0, 990);
+    await expect(about).not.toHaveAttribute('data-nav-grace', '');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  });
+
   deviceTest('should toggle mobile Tools without intercepting child navigation', async ({ page, deviceInfo }) => {
     deviceTest.skip(deviceInfo.isDesktop, 'Dropdown behavior differs on desktop');
 
@@ -120,7 +146,10 @@ test.describe('Navigation - Dropdown Menus', () => {
 
     await openMobileMenu(page);
     await openTopLevelDropdown(page, 'About');
+    const shortcut = page.locator('#nav-links .dropdown-menu > li:not(.nav-dropdown-nested) > a[href*="songbook.html"]');
+    await expect(shortcut).toBeInViewport({ ratio: 0.95 });
     await toolsLink.tap();
+    await expect(tools.locator('.dropdown-menu-nested a').first()).toBeInViewport({ ratio: 0.95 });
     await expect(page).toHaveURL(homepage);
     await expect(toolsLink).toHaveAttribute('aria-expanded', 'true');
     await expect(tools).toHaveClass(/mobile-dropdown-open/);
