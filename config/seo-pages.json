@@ -44,6 +44,10 @@
     { "file": "terms-conditions.html", "url": "/terms-conditions.html", "index": true },
     { "file": "testimonies.html", "url": "/testimonies.html", "index": true },
     { "file": "youth-devotion.html", "url": "/youth-devotion.html", "index": true },
+    { "file": "online-worship.html", "url": "/online-worship.html", "index": true },
+    { "file": "bn/online-worship.html", "url": "/bn/online-worship.html", "index": true },
+    { "file": "welcome.html", "url": "/welcome.html", "index": true },
+    { "file": "sermons.html", "url": "/sermons.html", "index": true },
     { "file": "youth/games/index.html", "url": "/youth/games/index.html", "index": false }
   ]
 }
