@@ -216,3 +216,40 @@ from = "http://pastor.gracepraise.church/*"
 to = "https://gracepraise.church/pastor/:splat"
 status = 301
 force = true
+
+# Preserve legacy testimony links after the story-specific URL migration.
+[[redirects]]
+  from = "/testimonies/checking-in"
+  to = "/testimonies/deepu-a-memory-that-still-brings-me-to-tears"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/testimonies/checking-in.html"
+  to = "/testimonies/deepu-a-memory-that-still-brings-me-to-tears"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/testimonies/checking-in/"
+  to = "/testimonies/deepu-a-memory-that-still-brings-me-to-tears"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/bn/testimonies/checking-in"
+  to = "/bn/testimonies/deepu-a-memory-that-still-brings-me-to-tears"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/bn/testimonies/checking-in.html"
+  to = "/bn/testimonies/deepu-a-memory-that-still-brings-me-to-tears"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/bn/testimonies/checking-in/"
+  to = "/bn/testimonies/deepu-a-memory-that-still-brings-me-to-tears"
+  status = 301
+  force = true
