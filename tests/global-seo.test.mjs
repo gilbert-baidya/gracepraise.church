@@ -87,3 +87,30 @@ test('The visitor FAQ and pastor entity explain the church identity without clai
   assert.equal(person.hasCredential.name,'Assemblies of God ministerial credentials');
   assert.equal(person.worksFor['@id'],origin+'/#church');
 });
+
+test('Testimony translations share an author and publisher with reciprocal article links', async () => {
+  const collection = await read('testimonies.html');
+  const author = 'Rev. Gilbert S. Baidya, PhD';
+  const english = '/testimonies/checking-in.html';
+  const bangla = '/bn' + english;
+  const sitemap = await read('sitemap.xml');
+  assert.ok(collection.includes(author));
+  for (const [language, path, alternate] of [['en', english, bangla], ['bn', bangla, english]]) {
+    const html = await read(path.slice(1));
+    const article = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.ok(collection.includes('href="' + path + '"'));
+    assert.ok(sitemap.includes('<loc>' + origin + path + '</loc>'));
+    assert.ok(html.includes('rel="canonical" href="' + origin + path + '"'));
+    assert.ok(html.includes('hreflang="en" href="' + origin + english + '"'));
+    assert.ok(html.includes('hreflang="bn" href="' + origin + bangla + '"'));
+    assert.ok(html.includes('href="' + alternate + '"'));
+    assert.equal(tag(html, 'og:url', 'property'), origin + path);
+    assert.equal(article['@type'], 'Article');
+    assert.equal(article.inLanguage, language);
+    assert.equal(article.author.name, author);
+    assert.equal(article.author['@id'], origin + '/pastor/#person');
+    assert.equal(article.publisher['@id'], origin + '/#church');
+    const translation = language === 'en' ? article.translationOfWork : article.workTranslation;
+    assert.equal(translation['@id'], origin + alternate + '#article');
+  }
+});
