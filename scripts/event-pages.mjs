@@ -98,6 +98,10 @@ export function eventHtml({ event, bn, active }) {
 <meta property="og:description" content="${escape(description)}">
 <meta property="og:image" content="${escape(image)}">
 <meta property="og:url" content="${url}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${escape(description)}">
+<meta name="twitter:image" content="${escape(image)}">
 ${active ? '<script type="application/ld+json">' + schema + '</script>' : '<meta name="robots" content="noindex">'}
 <link rel="stylesheet" href="/assets/css/global-ministry.css">
 </head><body class="global-ministry">

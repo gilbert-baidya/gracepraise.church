@@ -135,3 +135,30 @@ test('Static story reading times match the published paragraphs at 200 words per
   }
   assert.ok(count >= 2);
 });
+
+test('Collection and author links lead to both published articles and their social images', async () => {
+  const collection = await read('testimonies.html');
+  const schema = JSON.parse(collection.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(schema['@type'], 'CollectionPage');
+  const pastor = await read('pastor/index.html');
+  const about = await read('about.html');
+  for (const path of ['/testimonies/checking-in.html', '/bn/testimonies/checking-in.html']) {
+    const article = await read(path.slice(1));
+    const data = JSON.parse(article.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.ok(schema.hasPart.some(part => part['@id'] === data['@id']));
+    assert.ok(pastor.includes('href="' + path + '"'));
+    assert.ok(about.includes('href="' + path + '"'));
+    assert.equal(tag(article, 'og:image', 'property'), data.image);
+    assert.equal(tag(article, 'twitter:image'), data.image);
+    assert.ok(tag(article, 'og:image:alt', 'property'));
+    assert.equal(tag(article, 'twitter:image:alt'), tag(article, 'og:image:alt', 'property'));
+    assert.ok(article.includes('datetime="' + data.datePublished + '"'));
+    assert.ok(data.dateModified >= data.datePublished);
+  }
+});
+
+test('The shared footer logo resolves before scripts run on nested pages', async () => {
+  const footer = await read('partials/site-footer.html');
+  const src = footer.match(/<img class="sacred-footer__logo" src="([^"]+)"/)[1];
+  assert.equal(new URL(src, origin + '/pastor/').pathname, '/images/new-gpbc-logo-final.svg');
+});
