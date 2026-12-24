@@ -103,7 +103,8 @@ test('Testimony translations share an author and publisher with reciprocal artic
     assert.ok(html.includes('rel="canonical" href="' + origin + path + '"'));
     assert.ok(html.includes('hreflang="en" href="' + origin + english + '"'));
     assert.ok(html.includes('hreflang="bn" href="' + origin + bangla + '"'));
-    assert.ok(html.includes('href="' + alternate + '"'));
+    const targetLanguage = language === 'en' ? 'bn' : 'en';
+    assert.ok(html.includes(`href="${alternate}" hreflang="${targetLanguage}"`));
     assert.equal(tag(html, 'og:url', 'property'), origin + path);
     assert.equal(article['@type'], 'Article');
     assert.equal(article.inLanguage, language);
@@ -113,4 +114,24 @@ test('Testimony translations share an author and publisher with reciprocal artic
     const translation = language === 'en' ? article.translationOfWork : article.workTranslation;
     assert.equal(translation['@id'], origin + alternate + '#article');
   }
+});
+
+test('Static story reading times match the published paragraphs at 200 words per minute', async () => {
+  const collection = await read('testimonies.html');
+  const links = collection.matchAll(/class="story-btn" href="([^"]+)"/g);
+  let count = 0;
+  for (const [, path] of links) {
+    const article = await read(path.slice(1));
+    const paragraphs = [...article.matchAll(/<p>(.*?)<\/p>/gs)];
+    const text = paragraphs.map(match => match[1].replace(/<[^>]+>/g, '')).join(' ');
+    const minutes = Math.ceil(text.trim().split(/\s+/).length / 200);
+    const label = path.startsWith('/bn/') ? minutes.toLocaleString('bn') + ' মিনিট' : minutes + ' min read';
+    const estimate = 'data-reading-time="' + path + '">' + label + '</span>';
+    assert.ok(article.includes(estimate), path + ' should show ' + label);
+    if (collection.includes('data-reading-time="' + path + '"')) {
+      assert.ok(collection.includes(estimate), 'Update the collection estimate for ' + path);
+    }
+    count++;
+  }
+  assert.ok(count >= 2);
 });
