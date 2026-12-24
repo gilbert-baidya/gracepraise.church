@@ -43,6 +43,8 @@
     { "file": "songbook.html", "url": "/songbook.html", "index": true },
     { "file": "terms-conditions.html", "url": "/terms-conditions.html", "index": true },
     { "file": "testimonies.html", "url": "/testimonies.html", "index": true },
+    { "file": "testimonies/checking-in.html", "url": "/testimonies/checking-in.html", "index": true },
+    { "file": "bn/testimonies/checking-in.html", "url": "/bn/testimonies/checking-in.html", "index": true },
     { "file": "youth-devotion.html", "url": "/youth-devotion.html", "index": true },
     { "file": "online-worship.html", "url": "/online-worship.html", "index": true },
     { "file": "bn/online-worship.html", "url": "/bn/online-worship.html", "index": true },

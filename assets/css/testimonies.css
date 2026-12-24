@@ -1,0 +1,102 @@
+.story-feature {
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    background: var(--child-surface);
+    border: 1px solid var(--child-line);
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.story-cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.story-copy {
+    padding: clamp(1.25rem, 4vw, 3rem);
+    min-width: 0;
+}
+
+.story-copy .about-child__eyebrow {
+    color: var(--child-ink);
+    flex-wrap: wrap;
+}
+
+.about-child__eyebrow [lang="bn"] {
+    letter-spacing: normal;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.story-copy h2 {
+    font: 400 clamp(1.7rem, 3vw, 2.4rem)/1.25 Lora, Georgia, serif;
+    margin: 1rem 0;
+    color: var(--child-ink);
+}
+
+.story-title {
+    font-size: 1.4rem;
+    line-height: 1.6;
+}
+
+.story-author, .story-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.story-author {
+    color: var(--child-ink);
+    margin: 1.5rem 0;
+    text-underline-offset: 4px;
+}
+
+.story-author img {
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 15%;
+}
+
+.story-actions {
+    flex-wrap: wrap;
+}
+
+.story-actions a {
+    background: #12555c;
+    color: white;
+    border-radius: 9px;
+    padding: .8rem 1.2rem;
+    text-decoration: none;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.story-actions a:hover, .story-actions a:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+    .story-feature { grid-template-columns: 1fr; }
+    .story-cover { height: min(60vw, 300px); }
+    .story-actions a { flex: 1 0 auto; }
+}
+
+.story-reader {
+    max-width: 42rem;
+    margin: 3rem auto;
+    font-size: clamp(1.1rem, 2vw, 1.25rem);
+    line-height: 1.85;
+}
+
+.story-reader aside {
+    border-block: 1px solid var(--gm-line);
+    padding: 1rem 0;
+    color: var(--gm-muted);
+    font-size: 1rem;
+}
+
+.story-reader .story-author { font-size: 1rem; }
+.global-ministry .story-reader h2 { margin-top: 2.5rem; }
+.story-reader:lang(bn) :is(h1, h2) { letter-spacing: normal; line-height: 1.55; }
