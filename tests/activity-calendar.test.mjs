@@ -69,6 +69,11 @@ test('static holiday JSON-LD agrees with shared config and ICS for all four even
     const records = [...pages.values()].map(page => {
         const markup = eventHtml(page);
         const record = JSON.parse(markup.match(/<script type="application\/ld\+json">(.+)<\/script>/)[1]);
+        assert.ok(markup.includes('name="twitter:card" content="summary_large_image"'));
+        for (const field of ['title', 'description', 'image']) {
+            const og = markup.split('property="og:' + field + '" content="')[1].split('"')[0];
+            assert.ok(og && markup.includes('name="twitter:' + field + '" content="' + og + '"'));
+        }
         assert.equal(record.location['@id'], church['@id']);
         assert.equal(record.organizer['@id'], church['@id']);
         assert.ok(markup.includes('rel="canonical" href="' + record.url + '"'));
