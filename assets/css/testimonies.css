@@ -297,7 +297,7 @@ body.story-page {
     }
     html:root[data-theme="dark"] body.about-child--testimonies header[data-gpbc-drawer] :is(.visit-brand-copy, .mobile-menu-btn),
     html:root body.about-child--testimonies.menu-open header[data-gpbc-drawer] :is(.visit-brand-copy, .mobile-menu-btn) {
-        color: #f8f5ef !important;
+        color: #f5f1e8 !important;
     }
     html:root body.about-child.about-child--testimonies header[data-gpbc-drawer] .mobile-menu-btn span {
         color: inherit !important;
