@@ -17,6 +17,80 @@ let currentLanguageFilter = 'all';
 let servicePlaylist = []; // Songs selected for today's service
 let showBilingualMode = false;
 let isAuthorizedUser = false;
+
+const SSR_PREFS_KEY = 'gpbc_smart_song_reader_prefs_v1';
+const SSR_DEFAULT_PREFS = Object.freeze({
+    fontSize: 16,
+    showChords: true,
+    showPhonetic: false,
+    readerTheme: 'site',
+    columns: 1,
+    autoFit: false,
+    keepAwake: false,
+    autoScrollSpeed: 2,
+    rememberPrefs: true
+});
+let readerPrefs = { ...SSR_DEFAULT_PREFS };
+let readerFocusMode = false;
+let readerMoreMenuOpen = false;
+let readerWakeLockSentinel = null;
+let readerAutoScrollActive = false;
+let readerAutoScrollPaused = false;
+let readerAutoScrollRaf = null;
+let readerAutoScrollLastTs = 0;
+let readerAutoScrollCarry = 0;
+let readerToastTimer = null;
+let readerCopyResetTimer = null;
+let readerResizeTimer = null;
+
+function loadReaderPrefs() {
+    const next = { ...SSR_DEFAULT_PREFS };
+    try {
+        if (typeof localStorage === 'undefined') return next;
+        const raw = localStorage.getItem(SSR_PREFS_KEY);
+        if (!raw) return next;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return next;
+        next.rememberPrefs = parsed.rememberPrefs !== false;
+        if (!next.rememberPrefs) return next;
+        const fontSize = Number(parsed.fontSize);
+        if (Number.isFinite(fontSize) && fontSize >= 14 && fontSize <= 28) next.fontSize = Math.round(fontSize);
+        if (typeof parsed.showChords === 'boolean') next.showChords = parsed.showChords;
+        if (typeof parsed.showPhonetic === 'boolean') next.showPhonetic = parsed.showPhonetic;
+        if (['site', 'light', 'dark'].includes(parsed.readerTheme)) next.readerTheme = parsed.readerTheme;
+        if (parsed.columns === 1 || parsed.columns === 2) next.columns = parsed.columns;
+        if (typeof parsed.autoFit === 'boolean') next.autoFit = parsed.autoFit;
+        if (typeof parsed.keepAwake === 'boolean') next.keepAwake = parsed.keepAwake;
+        const speed = Number(parsed.autoScrollSpeed);
+        if ([1, 2, 3].includes(speed)) next.autoScrollSpeed = speed;
+    } catch {
+        // Ignore unavailable or malformed localStorage gracefully.
+    }
+    return next;
+}
+
+function saveReaderPrefs() {
+    try {
+        if (typeof localStorage === 'undefined') return;
+        if (!readerPrefs.rememberPrefs) {
+            localStorage.setItem(SSR_PREFS_KEY, JSON.stringify({ rememberPrefs: false }));
+            return;
+        }
+        localStorage.setItem(SSR_PREFS_KEY, JSON.stringify({
+            fontSize: readerPrefs.fontSize,
+            showChords: readerPrefs.showChords,
+            showPhonetic: readerPrefs.showPhonetic,
+            readerTheme: readerPrefs.readerTheme,
+            columns: readerPrefs.columns,
+            autoFit: readerPrefs.autoFit,
+            keepAwake: readerPrefs.keepAwake,
+            autoScrollSpeed: readerPrefs.autoScrollSpeed,
+            rememberPrefs: true
+        }));
+    } catch {
+        // Ignore storage quota or privacy-mode restrictions.
+    }
+}
 const catalogMetadataSongs = Array.isArray(window.SONGS_CATALOG)
     ? window.SONGS_CATALOG.map(([id, title, category]) => ({ id, title, category }))
     : [];
@@ -1112,14 +1186,20 @@ function trapModalFocus(modalElement) {
         el => !el.disabled && el.offsetParent !== null
     );
 
-    if (focusables.length > 0) {
+    const dialogTarget = modalElement.id === 'songModal'
+        ? modalElement.querySelector('.songbook-v18__reader-dialog')
+        : null;
+    if (dialogTarget) {
+        setTimeout(() => dialogTarget.focus({ preventScroll: true }), 40);
+    } else if (focusables.length > 0) {
         setTimeout(() => focusables[0].focus(), 60);
     }
 
     const keyHandler = (e) => {
         if (e.key === 'Escape') {
             e.preventDefault();
-            if (modalElement.id === 'songModal') closeSongModal();
+            e.stopPropagation();
+            if (modalElement.id === 'songModal') handleSongModalEscape();
             else if (modalElement.id === 'presentationModal') exitPresentation();
             else if (modalElement.id === 'copyrightModal') closeCopyrightModal();
             return;
@@ -1158,6 +1238,433 @@ function releaseModalFocus(modalElement) {
     }
 }
 
+function handleSongModalEscape() {
+    if (readerMoreMenuOpen) {
+        setReaderMoreMenuOpen(false);
+        document.getElementById('readerMoreBtn')?.focus();
+        return;
+    }
+    if (readerFocusMode) {
+        setReaderFocusMode(false);
+        document.getElementById('readerFocusBtn')?.focus();
+        return;
+    }
+    closeSongModal();
+}
+
+function showReaderToast(message, tone = 'success', durationMs = 2200) {
+    const toast = document.getElementById('readerToast');
+    if (!toast) return;
+    if (readerToastTimer) clearTimeout(readerToastTimer);
+    toast.textContent = message;
+    toast.dataset.tone = tone;
+    toast.hidden = false;
+    readerToastTimer = setTimeout(() => {
+        toast.hidden = true;
+        readerToastTimer = null;
+    }, durationMs);
+}
+
+function hideReaderToast() {
+    if (readerToastTimer) {
+        clearTimeout(readerToastTimer);
+        readerToastTimer = null;
+    }
+    const toast = document.getElementById('readerToast');
+    if (toast) toast.hidden = true;
+}
+
+function setReaderMoreMenuOpen(open) {
+    readerMoreMenuOpen = Boolean(open);
+    const menu = document.getElementById('readerMoreMenu');
+    const button = document.getElementById('readerMoreBtn');
+    if (menu) menu.hidden = !readerMoreMenuOpen;
+    if (button) button.setAttribute('aria-expanded', String(readerMoreMenuOpen));
+}
+
+function setReaderFocusMode(active, { preserveScroll = true } = {}) {
+    const modal = document.getElementById('songModal');
+    const content = document.getElementById('songContent');
+    const focusBtn = document.getElementById('readerFocusBtn');
+    const savedScrollTop = preserveScroll && content ? content.scrollTop : 0;
+
+    readerFocusMode = Boolean(active);
+    if (readerFocusMode) setReaderMoreMenuOpen(false);
+
+    if (modal) {
+        modal.classList.toggle('is-focus-mode', readerFocusMode);
+        modal.dataset.focusMode = String(readerFocusMode);
+    }
+    if (focusBtn) {
+        focusBtn.setAttribute('aria-pressed', String(readerFocusMode));
+        focusBtn.setAttribute('aria-label', readerFocusMode ? 'Exit focus mode' : 'Enter focus mode');
+        focusBtn.title = readerFocusMode ? 'Exit focus mode' : 'Focus mode';
+    }
+    if (preserveScroll && content) {
+        requestAnimationFrame(() => { content.scrollTop = savedScrollTop; });
+    }
+}
+
+function setReaderTheme(theme) {
+    const normalized = ['site', 'light', 'dark'].includes(theme) ? theme : 'site';
+    readerPrefs.readerTheme = normalized;
+    const modal = document.getElementById('songModal');
+    if (modal) modal.dataset.readerTheme = normalized;
+    document.querySelectorAll('[data-reader-theme-opt]').forEach(btn => {
+        const isActive = btn.dataset.readerThemeOpt === normalized;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+    });
+    saveReaderPrefs();
+}
+
+function setReaderColumns(columns) {
+    const normalized = Number(columns) === 2 ? 2 : 1;
+    readerPrefs.columns = normalized;
+    const modal = document.getElementById('songModal');
+    if (modal) modal.dataset.readerColumns = String(normalized);
+    document.querySelectorAll('[data-reader-cols-opt]').forEach(btn => {
+        const isActive = Number(btn.dataset.readerColsOpt) === normalized;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+    });
+    saveReaderPrefs();
+    if (readerPrefs.autoFit && window.currentSong) applyReaderAutoFit();
+}
+
+function hasWakeLockSupport() {
+    return typeof navigator !== 'undefined'
+        && Boolean(navigator.wakeLock)
+        && typeof navigator.wakeLock.request === 'function';
+}
+
+function syncWakeLockUI() {
+    const toggle = document.getElementById('readerWakeLockToggle');
+    const note = document.getElementById('readerWakeLockNote');
+    if (!toggle) return;
+    const supported = hasWakeLockSupport();
+    toggle.disabled = !supported;
+    if (!supported) {
+        toggle.setAttribute('aria-checked', 'false');
+        toggle.classList.remove('is-on');
+        toggle.textContent = 'OFF';
+        if (note) note.textContent = 'Not supported in this browser';
+        return;
+    }
+    const enabled = Boolean(readerPrefs.keepAwake);
+    toggle.setAttribute('aria-checked', String(enabled));
+    toggle.classList.toggle('is-on', enabled);
+    toggle.textContent = enabled ? 'ON' : 'OFF';
+    if (note) {
+        note.textContent = enabled && readerWakeLockSentinel
+            ? 'Screen awake while reader is open'
+            : 'Prevents dimming while reading';
+    }
+}
+
+async function requestReaderWakeLock() {
+    if (!hasWakeLockSupport() || !readerPrefs.keepAwake) {
+        syncWakeLockUI();
+        return false;
+    }
+    if (readerWakeLockSentinel && !readerWakeLockSentinel.released) {
+        syncWakeLockUI();
+        return true;
+    }
+    try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        readerWakeLockSentinel = sentinel;
+        sentinel.addEventListener?.('release', () => {
+            if (readerWakeLockSentinel === sentinel) readerWakeLockSentinel = null;
+            syncWakeLockUI();
+        });
+        syncWakeLockUI();
+        return true;
+    } catch {
+        readerWakeLockSentinel = null;
+        readerPrefs.keepAwake = false;
+        saveReaderPrefs();
+        syncWakeLockUI();
+        return false;
+    }
+}
+
+async function releaseReaderWakeLock() {
+    const sentinel = readerWakeLockSentinel;
+    readerWakeLockSentinel = null;
+    if (sentinel && typeof sentinel.release === 'function') {
+        try {
+            await sentinel.release();
+        } catch {
+            // Ignore release errors when browser already released wake lock.
+        }
+    }
+    syncWakeLockUI();
+}
+
+function syncAutoScrollUI() {
+    const toggle = document.getElementById('readerAutoScrollToggle');
+    const speedSelect = document.getElementById('readerAutoScrollSpeed');
+    const bar = document.getElementById('readerAutoScrollBar');
+    const pauseBtn = document.getElementById('readerAutoScrollPauseBtn');
+
+    if (toggle) {
+        toggle.setAttribute('aria-checked', String(readerAutoScrollActive));
+        toggle.classList.toggle('is-on', readerAutoScrollActive);
+        toggle.textContent = readerAutoScrollActive ? 'ON' : 'OFF';
+    }
+    if (speedSelect) speedSelect.value = String(readerPrefs.autoScrollSpeed);
+    if (bar) bar.hidden = !readerAutoScrollActive;
+    if (pauseBtn) {
+        pauseBtn.textContent = readerAutoScrollPaused ? '▶ Resume' : '⏸ Pause';
+        pauseBtn.setAttribute('aria-label', readerAutoScrollPaused ? 'Resume auto-scroll' : 'Pause auto-scroll');
+    }
+}
+
+function stepReaderAutoScroll(timestamp) {
+    if (!readerAutoScrollActive) {
+        readerAutoScrollRaf = null;
+        return;
+    }
+    const content = document.getElementById('songContent');
+    if (!content) {
+        stopReaderAutoScroll();
+        return;
+    }
+    if (!readerAutoScrollPaused) {
+        const dt = readerAutoScrollLastTs ? Math.min(0.1, (timestamp - readerAutoScrollLastTs) / 1000) : 0;
+        const speedPxPerSec = { 1: 18, 2: 32, 3: 54 }[readerPrefs.autoScrollSpeed] || 32;
+        readerAutoScrollCarry += dt * speedPxPerSec;
+        const wholePx = Math.floor(readerAutoScrollCarry);
+        if (wholePx >= 1) {
+            readerAutoScrollCarry -= wholePx;
+            const maxScroll = Math.max(0, content.scrollHeight - content.clientHeight);
+            if (content.scrollTop >= maxScroll - 1) {
+                stopReaderAutoScroll();
+                return;
+            }
+            content.scrollTop = Math.min(maxScroll, content.scrollTop + wholePx);
+        }
+    }
+    readerAutoScrollLastTs = timestamp;
+    readerAutoScrollRaf = requestAnimationFrame(stepReaderAutoScroll);
+}
+
+function startReaderAutoScroll() {
+    const content = document.getElementById('songContent');
+    if (!content) return;
+    readerAutoScrollActive = true;
+    readerAutoScrollPaused = false;
+    readerAutoScrollLastTs = 0;
+    readerAutoScrollCarry = 0;
+    syncAutoScrollUI();
+    if (readerAutoScrollRaf) cancelAnimationFrame(readerAutoScrollRaf);
+    readerAutoScrollRaf = requestAnimationFrame(stepReaderAutoScroll);
+}
+
+function stopReaderAutoScroll() {
+    readerAutoScrollActive = false;
+    readerAutoScrollPaused = false;
+    readerAutoScrollLastTs = 0;
+    readerAutoScrollCarry = 0;
+    if (readerAutoScrollRaf) {
+        cancelAnimationFrame(readerAutoScrollRaf);
+        readerAutoScrollRaf = null;
+    }
+    syncAutoScrollUI();
+}
+
+function applyReaderAutoFit() {
+    const content = document.getElementById('songContent');
+    const song = window.currentSong;
+    if (!content || !song || !readerPrefs.autoFit) return;
+
+    const minAccessibleSize = 15;
+    const maxFitSize = 20;
+    const availableWidth = Math.max(240, content.clientWidth - 28);
+    const effectiveCols = readerPrefs.columns === 2 && typeof window !== 'undefined' && window.innerWidth >= 768 ? 2 : 1;
+    const columnWidth = effectiveCols === 2 ? Math.max(220, (availableWidth - 40) / 2) : availableWidth;
+    const lines = (showPhonetic ? getSongPhonetic(song) : song.lyrics)
+        .split('\n')
+        .filter(line => {
+            const type = classifySongLine(line);
+            return type === 'LYRIC';
+        });
+    const longestChars = lines.reduce((max, line) => Math.max(max, Array.from(line.trim()).length), 0);
+    let fitted = 17;
+    if (longestChars > 0) {
+        const estimatedCharWidthRatio = showPhonetic || isEnglishSong(song) ? 0.56 : 0.64;
+        const idealSize = Math.floor(columnWidth / (longestChars * estimatedCharWidthRatio));
+        fitted = Math.max(minAccessibleSize, Math.min(maxFitSize, idealSize));
+    }
+    currentFontSize = fitted;
+    content.style.setProperty('--reader-font-size', `${currentFontSize}px`);
+    updateFontButtonsState();
+}
+
+function syncMoreSettingsUI() {
+    setReaderTheme(readerPrefs.readerTheme);
+    setReaderColumns(readerPrefs.columns);
+
+    const autoFitBtn = document.getElementById('readerAutoFitToggle');
+    if (autoFitBtn) {
+        autoFitBtn.setAttribute('aria-checked', String(readerPrefs.autoFit));
+        autoFitBtn.classList.toggle('is-on', readerPrefs.autoFit);
+        autoFitBtn.textContent = readerPrefs.autoFit ? 'ON' : 'OFF';
+    }
+
+    const rememberBtn = document.getElementById('readerRememberPrefsToggle');
+    if (rememberBtn) {
+        rememberBtn.setAttribute('aria-checked', String(readerPrefs.rememberPrefs));
+        rememberBtn.classList.toggle('is-on', readerPrefs.rememberPrefs);
+        rememberBtn.textContent = readerPrefs.rememberPrefs ? 'ON' : 'OFF';
+    }
+
+    syncWakeLockUI();
+    syncAutoScrollUI();
+}
+
+function resetReaderPreferences() {
+    try {
+        if (typeof localStorage !== 'undefined') localStorage.removeItem(SSR_PREFS_KEY);
+    } catch {
+        // Ignore storage restrictions.
+    }
+    readerPrefs = { ...SSR_DEFAULT_PREFS };
+    currentFontSize = SSR_DEFAULT_PREFS.fontSize;
+    showChords = SSR_DEFAULT_PREFS.showChords;
+    showPhonetic = SSR_DEFAULT_PREFS.showPhonetic;
+    currentTranspose = 0;
+    currentCapo = getSongSourceCapo(window.currentSong) ?? 0;
+    stopReaderAutoScroll();
+    releaseReaderWakeLock();
+    syncMoreSettingsUI();
+    updateReaderControls();
+    if (window.currentSong) renderSongContent(window.currentSong.lyrics);
+    showReaderToast('Reader preferences reset');
+}
+
+function updateCopyButtonAuthState() {
+    const copyBtn = document.getElementById('readerCopyBtn');
+    if (!copyBtn) return;
+    const allowed = Boolean(isAuthorizedUser);
+    copyBtn.hidden = !allowed;
+    copyBtn.disabled = !allowed;
+    if (allowed) {
+        copyBtn.removeAttribute('aria-hidden');
+    } else {
+        copyBtn.setAttribute('aria-hidden', 'true');
+        delete copyBtn.dataset.copyState;
+    }
+}
+
+function formatInlineChordsForCopy(line) {
+    const inlineChordPattern = new RegExp(`\\[(${CHORD_SYMBOL_SOURCE}(?:\\(${CHORD_SYMBOL_SOURCE}\\))?)\\]`, 'gi');
+    return line.replace(inlineChordPattern, (_, chord) => (
+        showChords ? `[${getCapoAdjustedChord(chord)}]` : ''
+    ));
+}
+
+function buildFormattedSongCopyText(song = window.currentSong) {
+    if (!song || typeof song.lyrics !== 'string') return '';
+    const isPhoneticView = showPhonetic && songHasPhonetic(song);
+    const titleText = isPhoneticView ? getSongPhoneticTitle(song) : song.title;
+    const originalLines = song.lyrics.split('\n');
+    const displayLines = isPhoneticView ? getSongPhonetic(song).split('\n') : originalLines;
+
+    const headerLines = [String(titleText || '').trim()];
+    const soundingKey = getCurrentSoundingKey(song);
+    if (showChords && hasChords(song) && soundingKey) {
+        const capoNote = currentCapo > 0
+            ? ` (Capo ${currentCapo}, Play in ${getPlayingKey(song, currentCapo)})`
+            : '';
+        headerLines.push(`Key: ${soundingKey}${capoNote}`);
+    }
+
+    const bodyLines = [];
+    let lastWasBlank = true;
+    originalLines.forEach((originalLine, index) => {
+        const type = classifySongLine(originalLine);
+        if (type === 'CHORD') {
+            if (!showChords) return;
+            bodyLines.push(getCapoAdjustedChordLine(originalLine));
+            lastWasBlank = false;
+            return;
+        }
+        if (type === 'BLANK') {
+            if (!lastWasBlank) {
+                bodyLines.push('');
+                lastWasBlank = true;
+            }
+            return;
+        }
+        const rawLine = displayLines[index] ?? originalLine;
+        const formatted = formatInlineChordsForCopy(rawLine).replace(/\s+$/u, '');
+        if (!formatted && !rawLine.trim()) return;
+        bodyLines.push(formatted);
+        lastWasBlank = false;
+    });
+
+    while (bodyLines.length && bodyLines[bodyLines.length - 1] === '') bodyLines.pop();
+    return `${headerLines.join('\n')}\n\n${bodyLines.join('\n')}`;
+}
+
+async function copyCurrentSong() {
+    // Enforce authorization strictly at the action boundary, never via UI hiding alone.
+    if (!isAuthorizedUser) {
+        showCopyrightModal();
+        return false;
+    }
+    const song = window.currentSong;
+    if (!song) return false;
+
+    const text = buildFormattedSongCopyText(song);
+    if (!text) return false;
+
+    let copied = false;
+    try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+        }
+    } catch {
+        copied = false;
+    }
+
+    if (!copied && typeof document !== 'undefined' && isAuthorizedUser) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.pointerEvents = 'none';
+        document.body.appendChild(textarea);
+        try {
+            textarea.select();
+            copied = Boolean(document.execCommand && document.execCommand('copy'));
+        } catch {
+            copied = false;
+        } finally {
+            textarea.remove();
+        }
+    }
+
+    const copyBtn = document.getElementById('readerCopyBtn');
+    if (copied) {
+        if (readerCopyResetTimer) clearTimeout(readerCopyResetTimer);
+        if (copyBtn) copyBtn.dataset.copyState = 'copied';
+        showReaderToast('Copied!', 'success', 2200);
+        readerCopyResetTimer = setTimeout(() => {
+            if (copyBtn) delete copyBtn.dataset.copyState;
+            readerCopyResetTimer = null;
+        }, 2200);
+        return true;
+    }
+
+    showReaderToast('Unable to copy. Please try again.', 'error', 2600);
+    return false;
+}
+
 // Open song modal
 async function openSong(song) {
     if (!song || typeof song.lyrics !== 'string') {
@@ -1175,20 +1682,27 @@ async function openSong(song) {
     const title = document.getElementById('songTitle');
     if (!modal || !title || !song) return;
 
+    readerPrefs = loadReaderPrefs();
     title.textContent = song.title;
     modal.lang = 'en';
     title.lang = songTextLanguage(song.title);
     currentTranspose = 0;
     currentCapo = getSongSourceCapo(song) ?? 0;
-    currentFontSize = 16;
-    showChords = true;
-    showPhonetic = false;
+    currentFontSize = readerPrefs.rememberPrefs ? readerPrefs.fontSize : SSR_DEFAULT_PREFS.fontSize;
+    showChords = readerPrefs.rememberPrefs ? readerPrefs.showChords : SSR_DEFAULT_PREFS.showChords;
+    showPhonetic = (readerPrefs.rememberPrefs ? readerPrefs.showPhonetic : false) && songHasPhonetic(song);
+
+    stopReaderAutoScroll();
+    setReaderMoreMenuOpen(false);
+    setReaderFocusMode(false, { preserveScroll: false });
+    hideReaderToast();
 
     const phoneticTitle = document.getElementById('songPhoneticTitle');
     if (phoneticTitle) {
-        phoneticTitle.textContent = songHasPhonetic(song) ? getSongPhoneticTitle(song) : '';
+        const hasPhonetic = songHasPhonetic(song);
+        phoneticTitle.textContent = hasPhonetic ? getSongPhoneticTitle(song) : '';
         phoneticTitle.lang = 'en';
-        phoneticTitle.hidden = !songHasPhonetic(song);
+        phoneticTitle.hidden = !(showPhonetic && hasPhonetic);
     }
 
     const advancedControls = document.getElementById('advancedControls');
@@ -1200,10 +1714,22 @@ async function openSong(song) {
     }
 
     window.currentSong = song;
+    syncMoreSettingsUI();
+    updateCopyButtonAuthState();
     updateReaderControls();
     modal.style.display = 'flex';
     modal.setAttribute('aria-hidden', 'false');
     renderSongContent(song.lyrics);
+
+    const content = document.getElementById('songContent');
+    if (content) content.scrollTop = 0;
+    if (readerPrefs.autoFit) {
+        requestAnimationFrame(() => applyReaderAutoFit());
+    }
+    if (readerPrefs.keepAwake) {
+        requestReaderWakeLock();
+    }
+
     document.body.style.overflow = 'hidden';
     trapModalFocus(modal);
 }
@@ -1212,6 +1738,17 @@ async function openSong(song) {
 function closeSongModal() {
     const modal = document.getElementById('songModal');
     if (!modal) return;
+    stopReaderAutoScroll();
+    releaseReaderWakeLock();
+    setReaderMoreMenuOpen(false);
+    setReaderFocusMode(false, { preserveScroll: false });
+    hideReaderToast();
+    if (readerCopyResetTimer) {
+        clearTimeout(readerCopyResetTimer);
+        readerCopyResetTimer = null;
+    }
+    const copyBtn = document.getElementById('readerCopyBtn');
+    if (copyBtn) delete copyBtn.dataset.copyState;
     modal.style.display = 'none';
     modal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
@@ -1219,15 +1756,27 @@ function closeSongModal() {
     window.currentSong = null;
 }
 
+function updateFontButtonsState() {
+    const dec = document.getElementById('decreaseFontSize');
+    const inc = document.getElementById('increaseFontSize');
+    if (dec) dec.disabled = currentFontSize <= 14;
+    if (inc) inc.disabled = currentFontSize >= 28;
+}
+
 function updateReaderLanguageControls() {
     const banglaButton = document.getElementById('showBangla');
     const phoneticButton = document.getElementById('togglePhonetic');
     const languageGroup = document.querySelector('.songbook-v18__reader-language-group');
+    const phoneticTitle = document.getElementById('songPhoneticTitle');
     const hasPhonetic = songHasPhonetic(window.currentSong);
     const isEnglish = isEnglishSong(window.currentSong);
 
-    if (languageGroup) languageGroup.hidden = isEnglish;
-    if (isEnglish) showPhonetic = false;
+    if (languageGroup) languageGroup.hidden = isEnglish || !hasPhonetic;
+    if (isEnglish || !hasPhonetic) showPhonetic = false;
+
+    if (phoneticTitle) {
+        phoneticTitle.hidden = !(showPhonetic && hasPhonetic);
+    }
 
     if (banglaButton) {
         banglaButton.classList.toggle('is-active', !showPhonetic);
@@ -1244,30 +1793,66 @@ function updateReaderLanguageControls() {
 
 function updateReaderControls() {
     updateReaderLanguageControls();
+    updateCopyButtonAuthState();
 
+    const song = window.currentSong;
+    const songHasChords = hasChords(song);
     const chordsButton = document.getElementById('toggleChords');
     if (chordsButton) {
         const value = chordsButton.querySelector('.songbook-v18__reader-control-value');
-        if (value) value.textContent = showChords ? 'ON' : 'OFF';
+        if (value) value.textContent = songHasChords ? (showChords ? 'ON' : 'OFF') : 'NONE';
+        chordsButton.dataset.chordsAvailable = String(songHasChords);
         chordsButton.setAttribute('aria-pressed', String(showChords));
-        chordsButton.setAttribute('aria-label', showChords ? 'Hide chords' : 'Show chords');
-        chordsButton.classList.toggle('is-active', showChords);
+        chordsButton.setAttribute('aria-label', songHasChords
+            ? (showChords ? 'Hide chords' : 'Show chords')
+            : 'No chords available for this song');
+        chordsButton.title = songHasChords
+            ? (showChords ? 'Hide chords' : 'Show chords')
+            : 'No chords available for this song';
+        chordsButton.classList.toggle('is-active', showChords && songHasChords);
     }
 
-    const soundingKey = getCurrentSoundingKey(window.currentSong);
+    const baseKey = getSongBaseKey(song);
+    const soundingKey = getCurrentSoundingKey(song);
+    const hasTranspose = Boolean(song && songHasChords && baseKey && soundingKey);
+    const transposeGroup = document.getElementById('readerTransposeGroup');
+    if (transposeGroup) transposeGroup.hidden = !hasTranspose;
+
+    const toolbar = document.getElementById('readerToolbar');
+    if (toolbar) toolbar.classList.toggle('ssr-toolbar--compact-single', !hasTranspose);
+
     const keyLabel = document.getElementById('transposeKey');
-    if (keyLabel) keyLabel.textContent = `Key: ${soundingKey || '—'}`;
+    if (keyLabel) {
+        const capoSuffix = currentCapo > 0 ? ` · C${currentCapo}` : '';
+        keyLabel.textContent = soundingKey ? `Key: ${soundingKey}${capoSuffix}` : 'Key: —';
+        const isTransposed = currentTranspose !== 0;
+        keyLabel.dataset.transposed = String(isTransposed);
+        keyLabel.title = isTransposed
+            ? `Original key: ${baseKey} (${currentTranspose > 0 ? '+' : ''}${currentTranspose})`
+            : (baseKey ? `Original key: ${baseKey}` : '');
+    }
+
+    const resetBtn = document.getElementById('transposeReset');
+    if (resetBtn) {
+        resetBtn.disabled = !hasTranspose || currentTranspose === 0;
+    }
 
     const content = document.getElementById('songContent');
     if (content) content.style.setProperty('--reader-font-size', `${currentFontSize}px`);
+    updateFontButtonsState();
     updateCapoControls();
 }
 
 function setReaderLanguage(language) {
     if (language === 'phonetic' && !songHasPhonetic(window.currentSong)) return;
     showPhonetic = language === 'phonetic';
+    readerPrefs.showPhonetic = showPhonetic;
+    saveReaderPrefs();
     updateReaderControls();
-    if (window.currentSong) renderSongContent(window.currentSong.lyrics);
+    if (window.currentSong) {
+        renderSongContent(window.currentSong.lyrics);
+        if (readerPrefs.autoFit) applyReaderAutoFit();
+    }
 }
 
 function getSongBaseKey(song) {
@@ -1580,7 +2165,16 @@ function renderSongContent(lyrics) {
     const alignmentByChordLine = new Map(alignments.map(alignment => [alignment.chordLineIndex, alignment]));
     const alignmentByLyricLine = new Map(alignments.map(alignment => [alignment.lyricLineIndex, alignment]));
 
-    let needsStanzaSpace = false;
+    let currentStanza = null;
+    const ensureStanza = () => {
+        if (!currentStanza) {
+            currentStanza = document.createElement('div');
+            currentStanza.className = 'songbook-v18__reader-stanza';
+            content.appendChild(currentStanza);
+        }
+        return currentStanza;
+    };
+
     originalLines.forEach((originalLine, index) => {
         const chordAlignment = alignmentByChordLine.get(index);
         const lyricAlignment = alignmentByLyricLine.get(index);
@@ -1588,24 +2182,17 @@ function renderSongContent(lyrics) {
 
         const type = classifySongLine(originalLine);
         if (type === 'BLANK') {
-            if (content.lastElementChild) needsStanzaSpace = true;
+            currentStanza = null;
             return;
         }
         if (type === 'CHORD' && !showChords) return;
 
-        if (needsStanzaSpace && showChords) {
-            const spacer = document.createElement('div');
-            spacer.className = 'songbook-v18__reader-stanza-space';
-            spacer.setAttribute('aria-hidden', 'true');
-            content.appendChild(spacer);
-            needsStanzaSpace = false;
-        }
-
         const line = displayLines[index] ?? originalLine;
+        const target = ensureStanza();
         if (lyricAlignment?.renderAnchored) {
-            content.appendChild(createAnchoredReaderLine(line, lyricAlignment, showPhonetic));
+            target.appendChild(createAnchoredReaderLine(line, lyricAlignment, showPhonetic));
         } else {
-            content.appendChild(createReaderLine(line, type, showPhonetic && type !== 'CHORD'));
+            target.appendChild(createReaderLine(line, type, showPhonetic && type !== 'CHORD'));
         }
     });
 }
@@ -1704,19 +2291,30 @@ function setupEventListeners() {
     modal.onclick = (e) => {
         if (e.target === modal) {
             closeSongModal();
+            return;
+        }
+        if (readerMoreMenuOpen) {
+            const menu = document.getElementById('readerMoreMenu');
+            const moreBtn = document.getElementById('readerMoreBtn');
+            if (menu && !menu.contains(e.target) && (!moreBtn || !moreBtn.contains(e.target))) {
+                setReaderMoreMenuOpen(false);
+            }
         }
     };
     
-    // Close modal with ESC key
+    // Close modal or active popover/focus mode with ESC key
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && modal.style.display === 'flex') {
-            closeSongModal();
+            e.preventDefault();
+            handleSongModalEscape();
         }
     });
     
     // Control buttons
     document.getElementById('toggleChords').onclick = function() {
         showChords = !showChords;
+        readerPrefs.showChords = showChords;
+        saveReaderPrefs();
         updateReaderControls();
         if (window.currentSong) renderSongContent(window.currentSong.lyrics);
     };
@@ -1736,13 +2334,21 @@ function setupEventListeners() {
     }
 
     document.getElementById('increaseFontSize').onclick = () => {
+        readerPrefs.autoFit = false;
         currentFontSize = Math.min(28, currentFontSize + 2);
+        readerPrefs.fontSize = currentFontSize;
+        saveReaderPrefs();
+        syncMoreSettingsUI();
         updateReaderControls();
         if (window.currentSong) renderSongContent(window.currentSong.lyrics);
     };
 
     document.getElementById('decreaseFontSize').onclick = () => {
+        readerPrefs.autoFit = false;
         currentFontSize = Math.max(14, currentFontSize - 2);
+        readerPrefs.fontSize = currentFontSize;
+        saveReaderPrefs();
+        syncMoreSettingsUI();
         updateReaderControls();
         if (window.currentSong) renderSongContent(window.currentSong.lyrics);
     };
@@ -1759,9 +2365,110 @@ function setupEventListeners() {
         if (window.currentSong) renderSongContent(window.currentSong.lyrics);
     };
 
+    const transposeReset = document.getElementById('transposeReset');
+    if (transposeReset) {
+        transposeReset.onclick = () => {
+            if (currentTranspose === 0) return;
+            currentTranspose = 0;
+            updateReaderControls();
+            if (window.currentSong) renderSongContent(window.currentSong.lyrics);
+        };
+    }
+
     document.getElementById('capoDown').onclick = () => setCapo(currentCapo - 1);
     document.getElementById('capoUp').onclick = () => setCapo(currentCapo + 1);
     document.getElementById('capoSelect').onchange = event => setCapo(event.target.value);
+
+    // Smart Song Reader header & More Settings controls
+    document.getElementById('readerCopyBtn')?.addEventListener('click', () => {
+        copyCurrentSong();
+    });
+
+    document.getElementById('readerFocusBtn')?.addEventListener('click', () => {
+        setReaderFocusMode(!readerFocusMode);
+    });
+
+    document.getElementById('readerMoreBtn')?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        setReaderMoreMenuOpen(!readerMoreMenuOpen);
+    });
+
+    document.querySelectorAll('[data-reader-theme-opt]').forEach(btn => {
+        btn.addEventListener('click', () => setReaderTheme(btn.dataset.readerThemeOpt));
+    });
+
+    document.querySelectorAll('[data-reader-cols-opt]').forEach(btn => {
+        btn.addEventListener('click', () => setReaderColumns(Number(btn.dataset.readerColsOpt)));
+    });
+
+    document.getElementById('readerAutoFitToggle')?.addEventListener('click', () => {
+        readerPrefs.autoFit = !readerPrefs.autoFit;
+        saveReaderPrefs();
+        syncMoreSettingsUI();
+        if (readerPrefs.autoFit) {
+            applyReaderAutoFit();
+        } else {
+            currentFontSize = readerPrefs.fontSize;
+            updateReaderControls();
+        }
+    });
+
+    document.getElementById('readerWakeLockToggle')?.addEventListener('click', async () => {
+        if (!hasWakeLockSupport()) return;
+        readerPrefs.keepAwake = !readerPrefs.keepAwake;
+        saveReaderPrefs();
+        if (readerPrefs.keepAwake) {
+            await requestReaderWakeLock();
+        } else {
+            await releaseReaderWakeLock();
+        }
+    });
+
+    document.getElementById('readerAutoScrollToggle')?.addEventListener('click', () => {
+        if (readerAutoScrollActive) {
+            stopReaderAutoScroll();
+        } else {
+            setReaderMoreMenuOpen(false);
+            startReaderAutoScroll();
+        }
+    });
+
+    document.getElementById('readerAutoScrollSpeed')?.addEventListener('change', (event) => {
+        const speed = Number(event.target.value);
+        if ([1, 2, 3].includes(speed)) {
+            readerPrefs.autoScrollSpeed = speed;
+            saveReaderPrefs();
+        }
+    });
+
+    document.getElementById('readerAutoScrollPauseBtn')?.addEventListener('click', () => {
+        if (!readerAutoScrollActive) return;
+        readerAutoScrollPaused = !readerAutoScrollPaused;
+        readerAutoScrollLastTs = 0;
+        syncAutoScrollUI();
+    });
+
+    document.getElementById('readerAutoScrollStopBtn')?.addEventListener('click', () => {
+        stopReaderAutoScroll();
+    });
+
+    document.getElementById('readerRememberPrefsToggle')?.addEventListener('click', () => {
+        readerPrefs.rememberPrefs = !readerPrefs.rememberPrefs;
+        saveReaderPrefs();
+        syncMoreSettingsUI();
+    });
+
+    document.getElementById('readerResetPrefsBtn')?.addEventListener('click', () => {
+        resetReaderPreferences();
+    });
+
+    window.addEventListener('resize', () => {
+        if (!window.currentSong || !readerPrefs.autoFit) return;
+        if (readerResizeTimer) clearTimeout(readerResizeTimer);
+        readerResizeTimer = setTimeout(() => {
+            if (window.currentSong && readerPrefs.autoFit) applyReaderAutoFit();
+        }, 120);
+    }, { passive: true });
 }
 
 // Copy protection functions
@@ -1817,6 +2524,7 @@ function updateCopyProtectionUI() {
     } else {
         document.body.classList.add('copy-protected');
     }
+    updateCopyButtonAuthState();
 }
 
 function enableCopyForAuthorizedUser() {

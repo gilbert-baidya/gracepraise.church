@@ -148,7 +148,7 @@
     <script src="./js/partials.js?v=20260918-v11-theme-final3"></script>
     <link rel="stylesheet" href="./css/footer-v3.css">
     <link rel="stylesheet" href="about-child.css?v=20260922-v17-2">
-    <link rel="stylesheet" href="songbook-v18.css?v=20260922-v18-1">
+    <link rel="stylesheet" href="songbook-v18.css?v=20261226-ssr-1">
     <script src="about-child.js?v=20260922-v17-2" defer></script>
     <!-- Reserve the measured desktop fixed-header space before runtime/CSS settle. -->
     <style id="gpbc-desktop-header-reservation">
@@ -445,74 +445,163 @@
                     </div>
                 </div>
 
-                <div class="modal songbook-v18__reader" id="songModal" role="dialog" aria-modal="true" aria-labelledby="songTitle" aria-describedby="songContent" style="display: none;">
-                    <div class="modal-content songbook-v18__reader-dialog">
-                        <header class="songbook-v18__reader-header">
-                            <div class="songbook-v18__reader-heading">
-                                <span class="songbook-v18__reader-kicker">Song Reader</span>
+                <div class="modal songbook-v18__reader ssr-modal" id="songModal" role="dialog" aria-modal="true" aria-labelledby="songTitle" aria-describedby="songContent" data-reader-theme="site" data-reader-columns="1" style="display: none;">
+                    <div class="modal-content songbook-v18__reader-dialog ssr-dialog" tabindex="-1">
+                        <header class="songbook-v18__reader-header ssr-header">
+                            <div class="ssr-header-top">
+                                <span class="songbook-v18__reader-kicker ssr-brand">GPBC Songbook</span>
+                                <div class="ssr-header-actions" role="group" aria-label="Song reader actions">
+                                    <button type="button" id="readerCopyBtn" class="ssr-icon-btn ssr-icon-btn--copy" aria-label="Copy song" title="Copy song" hidden disabled aria-hidden="true">
+                                        <svg class="ssr-icon ssr-icon--copy" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                        <svg class="ssr-icon ssr-icon--check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    </button>
+                                    <button type="button" id="readerFocusBtn" class="ssr-icon-btn ssr-icon-btn--focus" aria-label="Enter focus mode" aria-pressed="false" title="Focus mode">
+                                        <svg class="ssr-icon ssr-icon--expand" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                                        <svg class="ssr-icon ssr-icon--compress" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                                        <span class="ssr-focus-exit-label">Exit</span>
+                                    </button>
+                                    <button type="button" id="readerMoreBtn" class="ssr-icon-btn ssr-icon-btn--more" aria-label="More reader settings" aria-haspopup="true" aria-expanded="false" aria-controls="readerMoreMenu" title="More settings">
+                                        <svg class="ssr-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg>
+                                    </button>
+                                    <button type="button" id="readerCloseBtn" class="close songbook-v18__reader-close ssr-icon-btn ssr-icon-btn--close" onclick="closeSongModal()" aria-label="Close song reader" title="Close">
+                                        <svg class="ssr-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="songbook-v18__reader-heading ssr-title-wrap">
                                 <h2 id="songTitle"></h2>
                                 <p id="songPhoneticTitle" class="songbook-v18__reader-phonetic-title" hidden></p>
                             </div>
-                            <button type="button" class="close songbook-v18__reader-close" onclick="closeSongModal()" aria-label="Close song reader">&times;</button>
                         </header>
-                        <div class="songbook-v18__reader-toolbar" role="toolbar" aria-label="Song reader controls">
-                            <div class="songbook-v18__reader-control-group songbook-v18__reader-language-group">
-                                <span class="songbook-v18__reader-control-label">Language</span>
-                                <div class="songbook-v18__reader-segmented" role="group" aria-label="Lyric language">
-                                    <button type="button" id="showBangla" class="songbook-v18__reader-control is-active" aria-pressed="true">বাংলা</button>
-                                    <button type="button" id="togglePhonetic" class="songbook-v18__reader-control" aria-pressed="false">Phonetic</button>
+
+                        <div class="songbook-v18__reader-toolbar ssr-toolbar" id="readerToolbar" role="toolbar" aria-label="Song reader controls">
+                            <div class="ssr-toolbar-row ssr-toolbar-row--primary">
+                                <div class="songbook-v18__reader-control-group songbook-v18__reader-language-group ssr-group">
+                                    <div class="songbook-v18__reader-segmented ssr-segmented" role="group" aria-label="Lyric language">
+                                        <button type="button" id="showBangla" class="songbook-v18__reader-control ssr-seg-btn is-active" aria-pressed="true" lang="bn">বাংলা</button>
+                                        <button type="button" id="togglePhonetic" class="songbook-v18__reader-control ssr-seg-btn" aria-pressed="false">Phonetic</button>
+                                    </div>
+                                </div>
+                                <div class="songbook-v18__reader-control-group ssr-group ssr-chords-group" id="readerChordsGroup">
+                                    <button type="button" id="toggleChords" class="songbook-v18__reader-control songbook-v18__reader-control--toggle ssr-chords-btn is-active" aria-pressed="true" aria-label="Hide chords">
+                                        <span class="ssr-chords-prefix">Chords</span>
+                                        <span class="songbook-v18__reader-control-value ssr-chords-state">ON</span>
+                                    </button>
                                 </div>
                             </div>
-                            <div class="songbook-v18__reader-control-group">
-                                <span class="songbook-v18__reader-control-label">Chords</span>
-                                <button type="button" id="toggleChords" class="songbook-v18__reader-control songbook-v18__reader-control--toggle" aria-pressed="true"><span class="songbook-v18__reader-control-value">ON</span></button>
-                            </div>
-                            <div class="songbook-v18__reader-control-group">
-                                <span class="songbook-v18__reader-control-label">Text</span>
-                                <div class="songbook-v18__reader-inline-controls" role="group" aria-label="Text size">
-                                    <button type="button" id="decreaseFontSize" class="songbook-v18__reader-control songbook-v18__reader-control--compact" aria-label="Decrease text size">A−</button>
-                                    <button type="button" id="increaseFontSize" class="songbook-v18__reader-control songbook-v18__reader-control--compact" aria-label="Increase text size">A+</button>
+
+                            <div class="ssr-toolbar-row ssr-toolbar-row--secondary">
+                                <div class="songbook-v18__reader-control-group songbook-v18__reader-transpose-group ssr-group" id="readerTransposeGroup">
+                                    <div class="songbook-v18__reader-inline-controls ssr-stepper" role="group" aria-label="Sounding key transposition">
+                                        <button type="button" id="transposeDown" class="songbook-v18__reader-control songbook-v18__reader-control--compact ssr-step-btn" aria-label="Decrease sounding key" title="Lower key">−</button>
+                                        <span id="transposeKey" class="songbook-v18__reader-key ssr-key-readout" aria-live="polite">Key: —</span>
+                                        <button type="button" id="transposeUp" class="songbook-v18__reader-control songbook-v18__reader-control--compact ssr-step-btn" aria-label="Increase sounding key" title="Raise key">+</button>
+                                        <button type="button" id="transposeReset" class="songbook-v18__reader-control songbook-v18__reader-control--compact ssr-reset-key-btn" aria-label="Reset to original key" title="Reset to original key" disabled>Reset</button>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="songbook-v18__reader-control-group songbook-v18__reader-transpose-group">
-                                <span class="songbook-v18__reader-control-label">Sounding key</span>
-                                <div class="songbook-v18__reader-inline-controls" role="group" aria-label="Transpose song">
-                                    <button type="button" id="transposeDown" class="songbook-v18__reader-control songbook-v18__reader-control--compact" aria-label="Decrease sounding key">−</button>
-                                    <span id="transposeKey" class="songbook-v18__reader-key" aria-live="polite">Key: —</span>
-                                    <button type="button" id="transposeUp" class="songbook-v18__reader-control songbook-v18__reader-control--compact" aria-label="Increase sounding key">+</button>
-                                </div>
-                            </div>
-                            <div class="songbook-v18__reader-control-group songbook-v18__reader-capo-group" id="smartCapoControls" hidden>
-                                <span class="songbook-v18__reader-control-label">Smart capo</span>
-                                <div class="songbook-v18__reader-inline-controls" role="group" aria-label="Smart capo position">
-                                    <button type="button" id="capoDown" class="songbook-v18__reader-control songbook-v18__reader-control--compact" aria-label="Decrease smart capo">−</button>
-                                    <select id="capoSelect" class="songbook-v18__reader-capo-select" aria-label="Smart capo position">
-                                        <option value="0">0</option>
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                        <option value="4">4</option>
-                                        <option value="5">5</option>
-                                        <option value="6">6</option>
-                                        <option value="7">7</option>
-                                        <option value="8">8</option>
-                                        <option value="9">9</option>
-                                        <option value="10">10</option>
-                                        <option value="11">11</option>
-                                        <option value="12">12</option>
-                                    </select>
-                                    <button type="button" id="capoUp" class="songbook-v18__reader-control songbook-v18__reader-control--compact" aria-label="Increase smart capo">+</button>
+                                <div class="songbook-v18__reader-control-group ssr-group ssr-text-group">
+                                    <div class="songbook-v18__reader-inline-controls ssr-stepper" role="group" aria-label="Text size">
+                                        <button type="button" id="decreaseFontSize" class="songbook-v18__reader-control songbook-v18__reader-control--compact ssr-step-btn" aria-label="Decrease text size" title="Smaller text">A−</button>
+                                        <button type="button" id="increaseFontSize" class="songbook-v18__reader-control songbook-v18__reader-control--compact ssr-step-btn" aria-label="Increase text size" title="Larger text">A+</button>
+                                    </div>
                                 </div>
                             </div>
                             <button type="button" id="toggleAdvanced" class="songbook-v18__reader-control songbook-v18__reader-advanced-toggle" aria-expanded="true" hidden>Transpose</button>
-                            <div id="capoSummary" class="songbook-v18__reader-capo-summary" hidden aria-live="polite">
-                                <span id="capoSummaryText"></span>
-                                <span id="sourceCapoSummary" hidden></span>
-                                <div id="capoSuggestions" class="songbook-v18__reader-suggestions" hidden aria-label="Suggested capo shapes"></div>
+                        </div>
+
+                        <div id="readerMoreMenu" class="ssr-more-menu" role="region" aria-label="More reader settings" hidden>
+                            <div class="ssr-more-section">
+                                <div class="ssr-more-row">
+                                    <span class="ssr-more-label" id="readerThemeLabel">Reader theme</span>
+                                    <div class="ssr-more-segmented" role="group" aria-labelledby="readerThemeLabel">
+                                        <button type="button" class="ssr-more-seg-btn is-active" data-reader-theme-opt="site" aria-pressed="true">Site</button>
+                                        <button type="button" class="ssr-more-seg-btn" data-reader-theme-opt="light" aria-pressed="false">Light</button>
+                                        <button type="button" class="ssr-more-seg-btn" data-reader-theme-opt="dark" aria-pressed="false">Dark</button>
+                                    </div>
+                                </div>
+                                <div class="ssr-more-row" id="readerColumnsRow">
+                                    <span class="ssr-more-label" id="readerColumnsLabel">Columns</span>
+                                    <div class="ssr-more-segmented" role="group" aria-labelledby="readerColumnsLabel">
+                                        <button type="button" class="ssr-more-seg-btn is-active" data-reader-cols-opt="1" aria-pressed="true">1 Col</button>
+                                        <button type="button" class="ssr-more-seg-btn" data-reader-cols-opt="2" aria-pressed="false">2 Col</button>
+                                    </div>
+                                </div>
+                                <div class="ssr-more-row">
+                                    <div class="ssr-more-label-wrap">
+                                        <span class="ssr-more-label" id="readerAutoFitLabel">Auto-fit lyrics</span>
+                                        <small class="ssr-more-hint">Fits lines cleanly without tiny text</small>
+                                    </div>
+                                    <button type="button" id="readerAutoFitToggle" class="ssr-switch" role="switch" aria-checked="false" aria-labelledby="readerAutoFitLabel">OFF</button>
+                                </div>
+                                <div class="ssr-more-row">
+                                    <div class="ssr-more-label-wrap">
+                                        <span class="ssr-more-label" id="readerWakeLockLabel">Keep screen awake</span>
+                                        <small id="readerWakeLockNote" class="ssr-more-hint">Prevents dimming while reading</small>
+                                    </div>
+                                    <button type="button" id="readerWakeLockToggle" class="ssr-switch" role="switch" aria-checked="false" aria-labelledby="readerWakeLockLabel">OFF</button>
+                                </div>
+                                <div class="ssr-more-row">
+                                    <div class="ssr-more-label-wrap">
+                                        <span class="ssr-more-label" id="readerAutoScrollLabel">Auto-scroll</span>
+                                        <small class="ssr-more-hint">Hands-free slow scrolling</small>
+                                    </div>
+                                    <div class="ssr-more-inline">
+                                        <select id="readerAutoScrollSpeed" class="ssr-more-select" aria-label="Auto-scroll speed">
+                                            <option value="1">Slow</option>
+                                            <option value="2" selected>Medium</option>
+                                            <option value="3">Fast</option>
+                                        </select>
+                                        <button type="button" id="readerAutoScrollToggle" class="ssr-switch" role="switch" aria-checked="false" aria-labelledby="readerAutoScrollLabel">OFF</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="ssr-more-section ssr-more-section--capo" id="smartCapoControls" hidden>
+                                <div class="ssr-more-row">
+                                    <span class="ssr-more-label" id="readerCapoLabel">Smart capo</span>
+                                    <div class="songbook-v18__reader-inline-controls ssr-stepper" role="group" aria-labelledby="readerCapoLabel">
+                                        <button type="button" id="capoDown" class="songbook-v18__reader-control songbook-v18__reader-control--compact ssr-step-btn" aria-label="Decrease smart capo">−</button>
+                                        <select id="capoSelect" class="songbook-v18__reader-capo-select" aria-label="Smart capo position">
+                                            <option value="0">0</option>
+                                            <option value="1">1</option>
+                                            <option value="2">2</option>
+                                            <option value="3">3</option>
+                                            <option value="4">4</option>
+                                            <option value="5">5</option>
+                                            <option value="6">6</option>
+                                            <option value="7">7</option>
+                                            <option value="8">8</option>
+                                            <option value="9">9</option>
+                                            <option value="10">10</option>
+                                            <option value="11">11</option>
+                                            <option value="12">12</option>
+                                        </select>
+                                        <button type="button" id="capoUp" class="songbook-v18__reader-control songbook-v18__reader-control--compact ssr-step-btn" aria-label="Increase smart capo">+</button>
+                                    </div>
+                                </div>
+                                <div id="capoSummary" class="songbook-v18__reader-capo-summary" hidden aria-live="polite">
+                                    <span id="capoSummaryText"></span>
+                                    <span id="sourceCapoSummary" hidden></span>
+                                    <div id="capoSuggestions" class="songbook-v18__reader-suggestions" hidden aria-label="Suggested capo shapes"></div>
+                                </div>
+                            </div>
+
+                            <div class="ssr-more-section ssr-more-section--prefs">
+                                <div class="ssr-more-row">
+                                    <span class="ssr-more-label" id="readerRememberLabel">Remember display preferences</span>
+                                    <button type="button" id="readerRememberPrefsToggle" class="ssr-switch is-on" role="switch" aria-checked="true" aria-labelledby="readerRememberLabel">ON</button>
+                                </div>
+                                <button type="button" id="readerResetPrefsBtn" class="ssr-reset-prefs-btn">Reset reader preferences</button>
                             </div>
                         </div>
+
                         <div class="controls-advanced" id="advancedControls" hidden aria-hidden="true"></div>
-                        <div id="songContent" class="song-content songbook-v18__reader-content"></div>
+                        <div id="readerToast" class="ssr-toast" role="status" aria-live="polite" hidden></div>
+                        <div id="songContent" class="song-content songbook-v18__reader-content ssr-content" tabindex="0"></div>
+                        <div id="readerAutoScrollBar" class="ssr-autoscroll-bar" hidden>
+                            <button type="button" id="readerAutoScrollPauseBtn" class="ssr-autoscroll-pill" aria-label="Pause auto-scroll">⏸ Pause</button>
+                            <button type="button" id="readerAutoScrollStopBtn" class="ssr-autoscroll-pill ssr-autoscroll-pill--stop" aria-label="Stop auto-scroll">✕ Stop</button>
+                        </div>
                     </div>
                 </div>
 

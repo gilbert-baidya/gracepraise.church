@@ -1849,237 +1849,653 @@ body.songbook-v18[data-theme="dark"] :is(.songbook-v18__mobile-more, .songbook-v
 }
 
 /* ============================================================================
-   V18 SONG READER — shared modal renderer surface
+   GPBC SMART SONG READER — responsive, lyrics-first modal surface
+   Strictly scoped to body.songbook-v18 #songModal. Does not affect global UI.
    ============================================================================ */
 
 body.songbook-v18 #songModal {
+    --ssr-surface: #fffdfa;
+    --ssr-surface-alt: #f5f3ec;
+    --ssr-ink: #10263d;
+    --ssr-muted: #506378;
+    --ssr-line: rgba(16, 38, 61, 0.12);
+    --ssr-chord: #0d55c9;
+    --ssr-accent: #1769e8;
+    --ssr-accent-strong: #0d55c9;
+    --ssr-gold: #e8bd60;
+    --ssr-navy-1: #061f36;
+    --ssr-navy-2: #0c3558;
+    --ssr-navy-3: #11446e;
+    --ssr-control-bg: rgba(16, 38, 61, 0.04);
+    --ssr-control-hover: rgba(23, 105, 232, 0.1);
+    --ssr-shadow: 0 24px 64px rgba(3, 16, 29, 0.42);
     z-index: 10000;
-    padding: 1rem;
-    background: rgba(3, 16, 29, 0.78);
+    padding: 0.75rem;
+    background: rgba(3, 14, 26, 0.8);
     align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+body.songbook-v18[data-theme="dark"] #songModal[data-reader-theme="site"],
+body.songbook-v18.dark #songModal[data-reader-theme="site"],
+body.songbook-v18 #songModal[data-reader-theme="dark"] {
+    --ssr-surface: #0b1c2d;
+    --ssr-surface-alt: #10263b;
+    --ssr-ink: #edf4fb;
+    --ssr-muted: #9eb4ca;
+    --ssr-line: rgba(174, 208, 240, 0.16);
+    --ssr-chord: #7cc0ff;
+    --ssr-accent: #3b82f6;
+    --ssr-accent-strong: #60a5fa;
+    --ssr-control-bg: rgba(255, 255, 255, 0.06);
+    --ssr-control-hover: rgba(96, 165, 250, 0.16);
+    background: rgba(1, 8, 15, 0.88);
+}
+
+body.songbook-v18 #songModal[data-reader-theme="light"] {
+    --ssr-surface: #fffdfa;
+    --ssr-surface-alt: #f5f3ec;
+    --ssr-ink: #10263d;
+    --ssr-muted: #506378;
+    --ssr-line: rgba(16, 38, 61, 0.12);
+    --ssr-chord: #0d55c9;
+    --ssr-accent: #1769e8;
+    --ssr-accent-strong: #0d55c9;
+    --ssr-control-bg: rgba(16, 38, 61, 0.04);
+    --ssr-control-hover: rgba(23, 105, 232, 0.1);
 }
 
 body.songbook-v18 #songModal .songbook-v18__reader-dialog {
-    width: min(1100px, calc(100vw - 32px));
-    max-width: none;
-    max-height: 88vh;
-    border: 1px solid var(--sb18-line);
-    border-radius: 1.35rem;
-    background: var(--sb18-paper);
-    box-shadow: 0 30px 90px rgba(3, 16, 29, 0.36);
-}
-
-body.songbook-v18 .songbook-v18__reader-header {
     position: relative;
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1.5rem;
-    padding: 1.35rem 4.5rem 1.15rem 1.65rem;
+    flex-direction: column;
+    width: min(1040px, calc(100vw - 1.5rem));
+    max-width: none;
+    height: min(92dvh, 940px);
+    max-height: 94dvh;
+    border: 1px solid var(--ssr-line);
+    border-radius: 1rem;
+    background: var(--ssr-surface);
+    color: var(--ssr-ink);
+    box-shadow: var(--ssr-shadow);
+    overflow: hidden;
+}
+
+body.songbook-v18 #songModal[data-reader-columns="2"] .songbook-v18__reader-dialog {
+    width: min(1220px, calc(100vw - 1.5rem));
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-dialog:focus {
+    outline: none;
+}
+
+/* Compact Header */
+body.songbook-v18 #songModal .songbook-v18__reader-header {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.55rem 0.85rem 0.6rem 1.1rem;
     color: #fff;
-    background: linear-gradient(120deg, #082641, #124c78);
+    background: linear-gradient(120deg, var(--ssr-navy-1) 0%, var(--ssr-navy-2) 60%, var(--ssr-navy-3) 100%);
+    border-bottom: 1px solid rgba(232, 189, 96, 0.28);
     flex-shrink: 0;
 }
 
-body.songbook-v18 .songbook-v18__reader-heading {
-    min-width: 0;
+body.songbook-v18 #songModal .ssr-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.25rem;
 }
 
-body.songbook-v18 .songbook-v18__reader-kicker {
-    display: block;
-    margin-bottom: 0.35rem;
-    color: var(--sb18-gold);
-    font-size: 0.68rem;
+body.songbook-v18 #songModal .songbook-v18__reader-kicker {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    color: var(--ssr-gold);
+    font-size: 0.66rem;
     font-weight: 800;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
+    line-height: 1.1;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
-body.songbook-v18 #songTitle {
+body.songbook-v18 #songModal .ssr-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+}
+
+body.songbook-v18 #songModal .ssr-icon-btn {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.55rem;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+body.songbook-v18 #songModal .ssr-icon-btn:hover,
+body.songbook-v18 #songModal .ssr-icon-btn:focus-visible {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(232, 189, 96, 0.65);
+    color: #fff;
+}
+
+body.songbook-v18 #songModal .ssr-icon-btn[aria-expanded="true"],
+body.songbook-v18 #songModal .ssr-icon-btn[aria-pressed="true"] {
+    background: rgba(232, 189, 96, 0.22);
+    border-color: var(--ssr-gold);
+    color: var(--ssr-gold);
+}
+
+body.songbook-v18 #songModal .ssr-icon-btn--copy .ssr-icon--check,
+body.songbook-v18 #songModal .ssr-icon-btn--focus .ssr-icon--compress,
+body.songbook-v18 #songModal .ssr-focus-exit-label {
+    display: none;
+}
+
+body.songbook-v18 #songModal .ssr-icon-btn--copy[data-copy-state="copied"] {
+    background: rgba(22, 163, 74, 0.28);
+    border-color: #4ade80;
+    color: #4ade80;
+}
+
+body.songbook-v18 #songModal .ssr-icon-btn--copy[data-copy-state="copied"] .ssr-icon--copy {
+    display: none;
+}
+
+body.songbook-v18 #songModal .ssr-icon-btn--copy[data-copy-state="copied"] .ssr-icon--check {
+    display: block;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-close {
+    position: static;
+    top: auto;
+    right: auto;
+    border-radius: 0.55rem;
+    font-size: 1rem;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-heading {
+    min-width: 0;
+    padding-right: 0.25rem;
+}
+
+body.songbook-v18 #songModal #songTitle {
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
+    min-height: 0 !important;
     background: transparent !important;
     color: #fff !important;
-    font-family: Georgia, "Times New Roman", serif !important;
-    font-size: clamp(1.55rem, 2.8vw, 2.35rem) !important;
-    line-height: 1.25 !important;
+    font-family: "Noto Sans Bengali", "Hind Siliguri", Georgia, "Times New Roman", serif !important;
+    font-size: clamp(1.06rem, 2.2vw, 1.4rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.28 !important;
+    overflow-wrap: break-word !important;
 }
 
-body.songbook-v18 .songbook-v18__reader-phonetic-title {
-    max-width: 70ch;
-    margin: 0.45rem 0 0;
+body.songbook-v18 #songModal .songbook-v18__reader-phonetic-title {
+    margin: 0.16rem 0 0;
     color: rgba(255, 255, 255, 0.76);
     font-family: "Open Sans", Arial, sans-serif;
-    font-size: 0.88rem;
-    line-height: 1.45;
+    font-size: 0.76rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-body.songbook-v18 .songbook-v18__reader-close {
-    top: 1rem;
-    right: 1rem;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-    font-size: 1.8rem;
+/* Desktop/Tablet inline header alignment to keep header ultra-compact */
+@media (min-width: 769px) {
+    body.songbook-v18 #songModal .songbook-v18__reader-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        align-items: center;
+        column-gap: 1rem;
+        row-gap: 0.12rem;
+        padding: 0.55rem 1rem 0.6rem 1.2rem;
+    }
+
+    body.songbook-v18 #songModal .ssr-header-top {
+        display: contents;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-kicker {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-heading {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    body.songbook-v18 #songModal .ssr-header-actions {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+    }
 }
 
-body.songbook-v18 .songbook-v18__reader-close:hover,
-body.songbook-v18 .songbook-v18__reader-close:focus-visible {
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
-}
-
-body.songbook-v18 .songbook-v18__reader-toolbar {
-    position: sticky;
-    top: 0;
-    z-index: 2;
+/* Compact Single-Row Toolbar (Desktop & Tablet) */
+body.songbook-v18 #songModal .songbook-v18__reader-toolbar {
+    position: relative;
+    z-index: 4;
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
-    gap: 0.7rem;
-    padding: 0.8rem 1rem;
-    border-bottom: 1px solid var(--sb18-line);
-    background: color-mix(in srgb, var(--sb18-paper) 94%, transparent);
-    backdrop-filter: blur(14px);
+    align-items: center;
+    gap: 0.45rem 0.65rem;
+    padding: 0.45rem 1rem;
+    border-bottom: 1px solid var(--ssr-line);
+    background: var(--ssr-surface-alt);
     flex-shrink: 0;
 }
 
-body.songbook-v18 .songbook-v18__reader-control-group {
-    display: grid;
-    gap: 0.3rem;
-    min-width: max-content;
+body.songbook-v18 #songModal .ssr-toolbar-row {
+    display: contents;
 }
 
-body.songbook-v18 .songbook-v18__reader-control-label {
-    color: var(--sb18-muted);
-    font-size: 0.64rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
-body.songbook-v18 .songbook-v18__reader-segmented,
-body.songbook-v18 .songbook-v18__reader-inline-controls {
+body.songbook-v18 #songModal .songbook-v18__reader-control-group {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
+    min-width: 0;
 }
 
-body.songbook-v18 .songbook-v18__reader-control {
+body.songbook-v18 #songModal .ssr-text-group {
+    margin-left: auto;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-segmented,
+body.songbook-v18 #songModal .songbook-v18__reader-inline-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.15rem;
+    border: 1px solid var(--ssr-line);
+    border-radius: 0.6rem;
+    background: var(--ssr-surface);
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
     min-height: 2.15rem;
-    padding: 0.42rem 0.72rem;
-    border: 1px solid var(--sb18-line);
-    border-radius: 0.65rem;
+    padding: 0.35rem 0.68rem;
+    border: 1px solid transparent;
+    border-radius: 0.45rem;
     background: transparent;
-    color: var(--sb18-ink);
+    color: var(--ssr-ink);
     cursor: pointer;
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1;
-    transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+    white-space: nowrap;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-body.songbook-v18 .songbook-v18__reader-control:hover,
-body.songbook-v18 .songbook-v18__reader-control:focus-visible,
-body.songbook-v18 .songbook-v18__reader-control.is-active {
-    border-color: var(--sb18-blue);
-    background: var(--sb18-blue);
+body.songbook-v18 #songModal .songbook-v18__reader-control:hover:not(:disabled),
+body.songbook-v18 #songModal .songbook-v18__reader-control:focus-visible {
+    background: var(--ssr-control-hover);
+    color: var(--ssr-accent-strong);
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-control.is-active {
+    border-color: var(--ssr-accent);
+    background: var(--ssr-accent);
     color: #fff;
 }
 
-body.songbook-v18 .songbook-v18__reader-control:disabled {
+body.songbook-v18 #songModal .songbook-v18__reader-control:disabled {
     cursor: not-allowed;
-    opacity: 0.42;
+    opacity: 0.4;
 }
 
-body.songbook-v18 .songbook-v18__reader-control--toggle {
-    min-width: 4.4rem;
+/* Chords Toggle Pill */
+body.songbook-v18 #songModal .ssr-chords-btn {
+    min-height: 2.45rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--ssr-line);
+    border-radius: 0.6rem;
+    background: var(--ssr-surface);
+    color: var(--ssr-ink);
 }
 
-body.songbook-v18 .songbook-v18__reader-control--compact {
-    min-width: 2.15rem;
-    padding-inline: 0.55rem;
+body.songbook-v18 #songModal .ssr-chords-btn.is-active {
+    border-color: var(--ssr-accent);
+    background: var(--ssr-accent);
+    color: #fff;
 }
 
-body.songbook-v18 .songbook-v18__reader-key {
-    min-width: 4.8rem;
-    padding-inline: 0.3rem;
-    color: var(--sb18-muted);
-    font-size: 0.72rem;
-    font-weight: 800;
-    text-align: center;
+body.songbook-v18 #songModal .ssr-chords-btn[data-chords-available="false"] {
+    opacity: 0.58;
+    border-color: var(--ssr-line);
+    background: var(--ssr-surface);
+    color: var(--ssr-muted);
 }
 
-body.songbook-v18 .songbook-v18__reader-capo-select {
-    min-width: 3rem;
-    min-height: 2.15rem;
-    padding: 0.35rem 0.45rem;
-    border: 1px solid var(--sb18-line);
-    border-radius: 0.65rem;
-    background: var(--sb18-paper);
-    color: var(--sb18-ink);
-    cursor: pointer;
-    font-size: 0.78rem;
-    font-weight: 800;
-    text-align: center;
-}
-
-body.songbook-v18 .songbook-v18__reader-capo-select:focus-visible {
-    outline: 3px solid var(--sb18-gold);
-    outline-offset: 2px;
-}
-
-body.songbook-v18 .songbook-v18__reader-capo-summary {
-    display: flex;
-    flex-basis: 100%;
-    flex-wrap: wrap;
+body.songbook-v18 #songModal .ssr-chords-state {
+    display: inline-flex;
     align-items: center;
-    gap: 0.55rem 0.9rem;
-    padding-top: 0.65rem;
-    border-top: 1px solid var(--sb18-line);
-    color: var(--sb18-muted);
-    font-size: 0.74rem;
+    padding: 0.14rem 0.36rem;
+    border-radius: 999px;
+    background: rgba(16, 38, 61, 0.08);
+    font-size: 0.68rem;
     font-weight: 800;
+    letter-spacing: 0.04em;
 }
 
-body.songbook-v18 .songbook-v18__reader-suggestions {
+body.songbook-v18 #songModal .ssr-chords-btn.is-active .ssr-chords-state {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-control--compact {
+    min-width: 2.15rem;
+    padding-inline: 0.5rem;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-key {
+    min-width: 4.3rem;
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.35rem;
+    color: var(--ssr-ink);
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-align: center;
+    white-space: nowrap;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-key[data-transposed="true"] {
+    background: rgba(232, 189, 96, 0.22);
+    color: var(--ssr-ink);
+}
+
+body.songbook-v18 #songModal .ssr-reset-key-btn {
+    margin-left: 0.08rem;
+    padding-inline: 0.5rem;
+    border: 0;
+    border-left: 1px solid var(--ssr-line);
+    border-radius: 0 0.4rem 0.4rem 0;
+    font-size: 0.72rem;
+    color: var(--ssr-accent-strong);
+}
+
+body.songbook-v18 #songModal .ssr-reset-key-btn:not(:disabled) {
+    background: rgba(23, 105, 232, 0.1);
+}
+
+/* More Settings Popover */
+body.songbook-v18 #songModal .ssr-more-menu {
+    position: absolute;
+    top: 3.15rem;
+    right: 0.75rem;
+    z-index: 30;
+    width: min(336px, calc(100% - 1.5rem));
+    max-height: min(72dvh, 470px);
+    overflow-y: auto;
+    padding: 0.75rem;
+    border: 1px solid var(--ssr-line);
+    border-radius: 0.85rem;
+    background: var(--ssr-surface);
+    color: var(--ssr-ink);
+    box-shadow: 0 18px 44px rgba(3, 16, 29, 0.32);
+}
+
+body.songbook-v18 #songModal .ssr-more-section {
+    display: grid;
+    gap: 0.6rem;
+}
+
+body.songbook-v18 #songModal .ssr-more-section + .ssr-more-section {
+    margin-top: 0.7rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--ssr-line);
+}
+
+body.songbook-v18 #songModal .ssr-more-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    min-height: 2.25rem;
+}
+
+body.songbook-v18 #songModal .ssr-more-label-wrap {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+body.songbook-v18 #songModal .ssr-more-label {
+    color: var(--ssr-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+body.songbook-v18 #songModal .ssr-more-hint {
+    color: var(--ssr-muted);
+    font-size: 0.68rem;
+    line-height: 1.25;
+}
+
+body.songbook-v18 #songModal .ssr-more-segmented {
+    display: inline-flex;
+    gap: 0.15rem;
+    padding: 0.15rem;
+    border: 1px solid var(--ssr-line);
+    border-radius: 0.55rem;
+    background: var(--ssr-surface-alt);
+    flex-shrink: 0;
+}
+
+body.songbook-v18 #songModal .ssr-more-seg-btn {
+    min-height: 1.95rem;
+    padding: 0.25rem 0.55rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--ssr-ink);
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+body.songbook-v18 #songModal .ssr-more-seg-btn.is-active {
+    background: var(--ssr-accent);
+    color: #fff;
+}
+
+body.songbook-v18 #songModal .ssr-more-seg-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+body.songbook-v18 #songModal .ssr-more-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+body.songbook-v18 #songModal .ssr-more-select,
+body.songbook-v18 #songModal .songbook-v18__reader-capo-select {
+    min-width: 3rem;
+    min-height: 2.05rem;
+    padding: 0.2rem 0.4rem;
+    border: 1px solid var(--ssr-line);
+    border-radius: 0.45rem;
+    background: var(--ssr-surface);
+    color: var(--ssr-ink);
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+body.songbook-v18 #songModal .ssr-switch {
+    min-width: 3.1rem;
+    min-height: 2.05rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--ssr-line);
+    border-radius: 999px;
+    background: var(--ssr-surface-alt);
+    color: var(--ssr-muted);
+    cursor: pointer;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+
+body.songbook-v18 #songModal .ssr-switch.is-on,
+body.songbook-v18 #songModal .ssr-switch[aria-checked="true"] {
+    border-color: var(--ssr-accent);
+    background: var(--ssr-accent);
+    color: #fff;
+}
+
+body.songbook-v18 #songModal .ssr-switch:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+body.songbook-v18 #songModal .ssr-reset-prefs-btn {
+    width: 100%;
+    min-height: 2.3rem;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--ssr-line);
+    border-radius: 0.55rem;
+    background: var(--ssr-control-bg);
+    color: var(--ssr-ink);
+    cursor: pointer;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+body.songbook-v18 #songModal .ssr-reset-prefs-btn:hover,
+body.songbook-v18 #songModal .ssr-reset-prefs-btn:focus-visible {
+    border-color: var(--ssr-accent);
+    color: var(--ssr-accent-strong);
+}
+
+/* Smart Capo inside More Settings */
+body.songbook-v18 #songModal .songbook-v18__reader-capo-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    color: var(--ssr-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-suggestions {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
 }
 
-body.songbook-v18 .songbook-v18__reader-suggestions-label {
-    color: var(--sb18-muted);
-    font-size: 0.66rem;
+body.songbook-v18 #songModal .songbook-v18__reader-suggestions-label {
+    color: var(--ssr-muted);
+    font-size: 0.64rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
-body.songbook-v18 .songbook-v18__reader-suggestion {
+body.songbook-v18 #songModal .songbook-v18__reader-suggestion {
     min-height: 1.8rem;
-    padding: 0.3rem 0.55rem;
-    border: 1px solid var(--sb18-line);
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--ssr-line);
     border-radius: 999px;
     background: transparent;
-    color: var(--sb18-blue-strong);
+    color: var(--ssr-accent-strong);
     cursor: pointer;
     font-size: 0.68rem;
     font-weight: 800;
 }
 
-body.songbook-v18 .songbook-v18__reader-suggestion:hover,
-body.songbook-v18 .songbook-v18__reader-suggestion:focus-visible,
-body.songbook-v18 .songbook-v18__reader-suggestion.is-active {
-    border-color: var(--sb18-blue);
-    background: rgba(23, 105, 232, 0.08);
+body.songbook-v18 #songModal .songbook-v18__reader-suggestion.is-active {
+    border-color: var(--ssr-accent);
+    background: rgba(23, 105, 232, 0.14);
 }
 
+/* Status Toast (Copied! / Feedback) */
+body.songbook-v18 #songModal .ssr-toast {
+    position: absolute;
+    top: 3.35rem;
+    right: 0.9rem;
+    z-index: 35;
+    padding: 0.42rem 0.8rem;
+    border-radius: 999px;
+    background: #15803d;
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+}
+
+body.songbook-v18 #songModal .ssr-toast[data-tone="error"] {
+    background: #b91c1c;
+}
+
+/* Auto-scroll Floating Control Bar */
+body.songbook-v18 #songModal .ssr-autoscroll-bar {
+    position: absolute;
+    right: 1rem;
+    bottom: max(0.85rem, env(safe-area-inset-bottom));
+    z-index: 25;
+    display: inline-flex;
+    gap: 0.35rem;
+    padding: 0.3rem;
+    border: 1px solid var(--ssr-line);
+    border-radius: 999px;
+    background: var(--ssr-surface-alt);
+    box-shadow: 0 8px 24px rgba(3, 16, 29, 0.22);
+}
+
+body.songbook-v18 #songModal .ssr-autoscroll-pill {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ssr-accent);
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+body.songbook-v18 #songModal .ssr-autoscroll-pill--stop {
+    background: var(--ssr-control-bg);
+    color: var(--ssr-ink);
+}
+
+/* Hidden & Legacy Hooks */
 body.songbook-v18 [hidden] {
     display: none !important;
 }
@@ -2089,75 +2505,102 @@ body.songbook-v18 #advancedControls {
     display: none !important;
 }
 
-body.songbook-v18 #songContent.songbook-v18__reader-content {
+/* Scrollable Lyrics Surface */
+body.songbook-v18 #songModal #songContent.songbook-v18__reader-content {
+    flex: 1 1 auto;
     width: 100%;
-    max-width: 900px;
+    max-width: 780px;
     min-height: 0;
-    max-height: calc(88vh - 184px);
+    max-height: none;
     margin: 0 auto;
-    padding: 1.7rem clamp(1rem, 5vw, 3.2rem) 2.6rem;
+    padding: 1.15rem clamp(1rem, 4vw, 2.5rem) 2.75rem;
     overflow-y: auto;
     overflow-x: hidden;
-    background: var(--sb18-paper);
-    color: var(--sb18-ink);
+    background: var(--ssr-surface);
+    color: var(--ssr-ink);
     font-family: "Noto Sans Bengali", "Hind Siliguri", "Open Sans", Arial, sans-serif;
     font-size: var(--reader-font-size, 16px);
-    line-height: 1.9;
+    line-height: 1.85;
     -webkit-overflow-scrolling: touch;
 }
 
-body.songbook-v18 .songbook-v18__reader-lyric-line,
-body.songbook-v18 .songbook-v18__reader-section {
+body.songbook-v18 #songModal #songContent:focus-visible {
+    outline: 2px solid var(--ssr-gold);
+    outline-offset: -3px;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-stanza {
+    margin: 0 0 1.05em;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-stanza:last-child {
+    margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+    body.songbook-v18 #songModal[data-reader-columns="2"] #songContent.songbook-v18__reader-content {
+        max-width: 1120px;
+        column-count: 2;
+        column-gap: clamp(1.75rem, 3.5vw, 3rem);
+        column-rule: 1px solid var(--ssr-line);
+    }
+}
+
+body.songbook-v18 #songModal .songbook-v18__reader-lyric-line,
+body.songbook-v18 #songModal .songbook-v18__reader-section {
     max-width: 100%;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
 
-body.songbook-v18 .songbook-v18__reader-lyric-line {
+body.songbook-v18 #songModal .songbook-v18__reader-lyric-line {
     margin: 0;
-    color: var(--sb18-ink);
+    color: var(--ssr-ink);
 }
 
-body.songbook-v18 .songbook-v18__reader-lyric-line--phonetic {
-    color: var(--sb18-muted);
+body.songbook-v18 #songModal .songbook-v18__reader-lyric-line--phonetic {
+    color: var(--ssr-ink);
     font-family: "Open Sans", Arial, sans-serif;
-    font-size: 0.92em;
+    font-size: 0.94em;
     line-height: 1.75;
 }
 
-body.songbook-v18 .songbook-v18__reader-section {
-    margin: 0.25rem 0 0.5rem;
-    color: var(--sb18-blue-strong);
+body.songbook-v18 #songModal .songbook-v18__reader-section {
+    margin: 0.15rem 0 0.35rem;
+    color: var(--ssr-chord);
     font-size: 0.72em;
     font-weight: 800;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
 }
 
-body.songbook-v18 .songbook-v18__reader-chord-line {
+body.songbook-v18 #songModal .songbook-v18__reader-chord-line {
     max-width: 100%;
-    margin: 0.2rem 0 0.05rem;
+    margin: 0.15rem 0 0.02rem;
     overflow-x: auto;
-    color: var(--sb18-blue-strong);
+    color: var(--ssr-chord);
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     font-size: 0.78em;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    line-height: 1.5;
+    letter-spacing: 0.05em;
+    line-height: 1.45;
     white-space: pre-wrap;
 }
 
-body.songbook-v18 .songbook-v18__reader-inline-chord {
-    color: var(--sb18-blue-strong);
+body.songbook-v18 #songModal .songbook-v18__reader-inline-chord {
+    color: var(--ssr-chord);
     font-weight: 800;
 }
 
-body.songbook-v18 .songbook-v18__reader-anchored-line {
+body.songbook-v18 #songModal .songbook-v18__reader-anchored-line {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
 
-body.songbook-v18 .songbook-v18__reader-anchor-group {
+body.songbook-v18 #songModal .songbook-v18__reader-anchor-group {
     display: inline-flex;
     flex-direction: column;
     align-items: flex-start;
@@ -2167,128 +2610,298 @@ body.songbook-v18 .songbook-v18__reader-anchor-group {
     white-space: nowrap;
 }
 
-body.songbook-v18 .songbook-v18__reader-anchor-chords {
+body.songbook-v18 #songModal .songbook-v18__reader-anchor-chords {
     display: inline-flex;
-    min-height: 1.15em;
+    min-height: 1.12em;
     align-items: end;
     gap: 0.3em;
-    color: var(--sb18-blue-strong);
+    color: var(--ssr-chord);
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-    font-size: 0.62em;
+    font-size: 0.64em;
     font-weight: 800;
     line-height: 1.05;
     letter-spacing: 0.02em;
 }
 
-body.songbook-v18 .songbook-v18__reader-anchored-chord {
+body.songbook-v18 #songModal .songbook-v18__reader-anchored-chord,
+body.songbook-v18 #songModal .songbook-v18__reader-anchor-lyric {
     display: inline-block;
 }
 
-body.songbook-v18 .songbook-v18__reader-anchor-lyric {
+body.songbook-v18 #songModal .songbook-v18__reader-stanza-space {
+    height: 0.75rem;
+}
+
+/* Focus Mode — maximizes lyrics visibility on every screen */
+body.songbook-v18 #songModal.is-focus-mode {
+    padding: 0;
+}
+
+body.songbook-v18 #songModal.is-focus-mode .songbook-v18__reader-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+}
+
+body.songbook-v18 #songModal.is-focus-mode .songbook-v18__reader-toolbar,
+body.songbook-v18 #songModal.is-focus-mode .songbook-v18__reader-kicker,
+body.songbook-v18 #songModal.is-focus-mode .songbook-v18__reader-phonetic-title {
+    display: none !important;
+}
+
+body.songbook-v18 #songModal.is-focus-mode .songbook-v18__reader-header {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: max(0.35rem, env(safe-area-inset-top)) 0.65rem 0.35rem 0.85rem;
+}
+
+body.songbook-v18 #songModal.is-focus-mode .ssr-header-top {
+    display: inline-flex;
+    min-height: 0;
+    flex-shrink: 0;
+}
+
+body.songbook-v18 #songModal.is-focus-mode .songbook-v18__reader-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+body.songbook-v18 #songModal.is-focus-mode #songTitle {
+    font-size: 0.96rem !important;
+    line-height: 1.25 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.songbook-v18 #songModal.is-focus-mode .ssr-icon-btn--focus {
+    width: auto;
+    padding-inline: 0.6rem;
+    background: rgba(232, 189, 96, 0.24);
+    border-color: var(--ssr-gold);
+    color: var(--ssr-gold);
+}
+
+body.songbook-v18 #songModal.is-focus-mode .ssr-icon-btn--focus .ssr-icon--expand {
+    display: none;
+}
+
+body.songbook-v18 #songModal.is-focus-mode .ssr-icon-btn--focus .ssr-icon--compress,
+body.songbook-v18 #songModal.is-focus-mode .ssr-focus-exit-label {
     display: inline-block;
 }
 
-body.songbook-v18 .songbook-v18__reader-stanza-space {
-    height: 0.95rem;
-}
-
-body.songbook-v18[data-theme="dark"] #songModal,
-body.songbook-v18.dark #songModal {
-    background: rgba(1, 8, 15, 0.86);
-}
-
+/* Mobile Responsive Layout (320px – 768px) */
 @media (max-width: 768px) {
     body.songbook-v18 #songModal {
         align-items: stretch;
-        padding: 0.5rem;
+        padding: 0;
     }
 
     body.songbook-v18 #songModal .songbook-v18__reader-dialog {
         width: 100%;
-        height: calc(100dvh - 1rem);
-        max-height: none;
-        border-radius: 1rem;
+        height: 100dvh;
+        max-height: 100dvh;
+        border: 0;
+        border-radius: 0;
     }
 
-    body.songbook-v18 .songbook-v18__reader-header {
-        gap: 0.75rem;
-        padding: 1rem 3.75rem 0.9rem 1rem;
+    body.songbook-v18 #songModal .songbook-v18__reader-header {
+        gap: 0.1rem;
+        padding: max(0.2rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) 0.28rem max(0.75rem, env(safe-area-inset-left));
     }
 
-    body.songbook-v18 #songTitle {
-        font-size: clamp(1.28rem, 6vw, 1.7rem) !important;
+    body.songbook-v18 #songModal .ssr-header-top {
+        min-height: 44px;
     }
 
-    body.songbook-v18 .songbook-v18__reader-phonetic-title {
-        font-size: 0.76rem;
+    body.songbook-v18 #songModal .ssr-header-actions {
+        gap: 0.22rem;
     }
 
-    body.songbook-v18 .songbook-v18__reader-close {
-        top: 0.7rem;
-        right: 0.7rem;
-        width: 2.65rem;
-        height: 2.65rem;
+    body.songbook-v18 #songModal .ssr-icon-btn {
+        min-width: 44px;
+        min-height: 44px;
+        width: 44px;
+        height: 44px;
     }
 
-    body.songbook-v18 .songbook-v18__reader-toolbar {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: end;
-        gap: 0.55rem;
-        padding: 0.7rem;
+    body.songbook-v18 #songModal #songTitle {
+        font-size: clamp(0.98rem, 4.1vw, 1.18rem) !important;
+        line-height: 1.2 !important;
     }
 
-    body.songbook-v18 .songbook-v18__reader-language-group {
-        grid-column: 1 / -1;
-    }
-
-    body.songbook-v18 .songbook-v18__reader-capo-summary {
-        grid-column: 1 / -1;
-        align-items: flex-start;
+    body.songbook-v18 #songModal .songbook-v18__reader-toolbar {
+        display: flex;
         flex-direction: column;
-        gap: 0.45rem;
+        align-items: stretch;
+        gap: 0.2rem;
+        padding: 0.22rem max(0.5rem, env(safe-area-inset-right)) 0.24rem max(0.5rem, env(safe-area-inset-left));
     }
 
-    body.songbook-v18 .songbook-v18__reader-control-group {
+    body.songbook-v18 #songModal .ssr-toolbar-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.3rem;
         min-width: 0;
     }
 
-    body.songbook-v18 .songbook-v18__reader-segmented,
-    body.songbook-v18 .songbook-v18__reader-inline-controls {
-        width: 100%;
-    }
-
-    body.songbook-v18 .songbook-v18__reader-segmented .songbook-v18__reader-control {
-        flex: 1;
-    }
-
-    body.songbook-v18 .songbook-v18__reader-transpose-group .songbook-v18__reader-inline-controls {
+    body.songbook-v18 #songModal .songbook-v18__reader-toolbar.ssr-toolbar--compact-single {
+        flex-direction: row;
+        align-items: center;
         justify-content: space-between;
+        flex-wrap: nowrap;
     }
 
-    body.songbook-v18 #songContent.songbook-v18__reader-content {
-        max-height: none;
-        padding: 1.15rem 0.95rem 2rem;
-        font-size: var(--reader-font-size, 16px);
-        line-height: 1.85;
+    body.songbook-v18 #songModal .songbook-v18__reader-toolbar.ssr-toolbar--compact-single .ssr-toolbar-row {
+        display: contents;
     }
 
-    body.songbook-v18 .songbook-v18__reader-chord-line {
-        margin-inline: -0.2rem;
-        padding-inline: 0.2rem;
-        white-space: pre;
+    body.songbook-v18 #songModal .songbook-v18__reader-language-group {
+        flex: 1 1 auto;
     }
 
-    body.songbook-v18 .songbook-v18__reader-anchor-group {
-        white-space: nowrap;
+    body.songbook-v18 #songModal .songbook-v18__reader-language-group .songbook-v18__reader-segmented {
+        width: 100%;
+        padding: 2px;
     }
 
-    body.songbook-v18 .songbook-v18__reader-anchor-chords {
-        font-size: 0.58em;
+    body.songbook-v18 #songModal .songbook-v18__reader-segmented .songbook-v18__reader-control {
+        flex: 1 1 0;
+        min-height: 36px;
+        padding: 0.2rem 0.48rem;
+        font-size: 0.79rem;
     }
 
-    body.songbook-v18 .songbook-v18__reader-stanza-space {
-        height: 0.8rem;
+    body.songbook-v18 #songModal .ssr-chords-btn {
+        min-height: 42px;
+        padding: 0.22rem 0.56rem;
+        font-size: 0.77rem;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-inline-controls {
+        padding: 2px;
+        gap: 1px;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-control--compact {
+        min-width: 38px;
+        min-height: 36px;
+        padding-inline: 0.4rem;
+        font-size: 0.79rem;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-key {
+        min-width: 3.45rem;
+        padding-inline: 0.25rem;
+        font-size: 0.75rem;
+    }
+
+    body.songbook-v18 #songModal .ssr-reset-key-btn {
+        min-width: 0;
+        padding-inline: 0.45rem;
+        font-size: 0.72rem;
+    }
+
+    body.songbook-v18 #songModal .ssr-text-group {
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    body.songbook-v18 #songModal .ssr-more-menu {
+        top: calc(max(0.32rem, env(safe-area-inset-top)) + 3rem);
+        right: 0.5rem;
+        width: min(336px, calc(100vw - 1rem));
+    }
+
+    body.songbook-v18 #songModal .ssr-toast {
+        top: calc(max(0.32rem, env(safe-area-inset-top)) + 3.1rem);
+        right: 0.6rem;
+    }
+
+    body.songbook-v18 #songModal #songContent.songbook-v18__reader-content {
+        max-width: 100%;
+        padding: 0.85rem max(0.85rem, env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) max(0.85rem, env(safe-area-inset-left));
+        line-height: 1.8;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-chord-line {
+        white-space: pre-wrap;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-anchor-chords {
+        font-size: 0.6em;
+    }
+
+    body.songbook-v18 #songModal #readerColumnsRow {
+        display: none;
+    }
+}
+
+/* Ultra-narrow mobile guard (320px – 359px) */
+@media (max-width: 359px) {
+    body.songbook-v18 #songModal .songbook-v18__reader-kicker {
+        font-size: 0.58rem;
+        letter-spacing: 0.08em;
+    }
+
+    body.songbook-v18 #songModal .ssr-header-actions {
+        gap: 0.15rem;
+    }
+
+    body.songbook-v18 #songModal .ssr-icon-btn {
+        min-width: 40px;
+        width: 40px;
+        min-height: 44px;
+        height: 44px;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-control--compact {
+        min-width: 32px;
+        padding-inline: 0.3rem;
+        font-size: 0.74rem;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-key {
+        min-width: 2.9rem;
+        font-size: 0.7rem;
+    }
+
+    body.songbook-v18 #songModal .ssr-reset-key-btn {
+        padding-inline: 0.34rem;
+        font-size: 0.68rem;
+    }
+
+    body.songbook-v18 #songModal .ssr-chords-btn {
+        padding-inline: 0.45rem;
+        font-size: 0.72rem;
+    }
+}
+
+/* Mobile landscape compact adjustment */
+@media (max-height: 500px) and (max-width: 960px) {
+    body.songbook-v18 #songModal .songbook-v18__reader-header {
+        padding-top: 0.25rem;
+        padding-bottom: 0.28rem;
+    }
+
+    body.songbook-v18 #songModal .songbook-v18__reader-toolbar {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    body.songbook-v18 #songModal .ssr-toolbar-row {
+        display: contents;
     }
 }
 
