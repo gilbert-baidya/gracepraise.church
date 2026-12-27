@@ -91,12 +91,23 @@ test('The visitor FAQ and pastor entity explain the church identity without clai
 test('Testimony translations share an author and publisher with reciprocal article links', async () => {
   const collection = await read('testimonies.html');
   const author = 'Rev. Gilbert S. Baidya, PhD';
-  const english = '/testimonies/checking-in.html';
+  const english = '/testimonies/deepu-a-memory-that-still-brings-me-to-tears';
   const bangla = '/bn' + english;
   const sitemap = await read('sitemap.xml');
+  const manifest = JSON.parse(await read('config/seo-pages.json'));
+  const netlify = await read('netlify.toml');
   assert.ok(collection.includes(author));
+  assert.ok(!sitemap.includes('/testimonies/checking-in'));
+  for (const path of [english, bangla]) {
+    assert.ok(manifest.pages.some(p => p.file === path.slice(1) + '.html' && p.url === path && p.index));
+    assert.ok(isProductionFile(path.slice(1) + '.html'));
+    for (const suffix of ['', '.html', '/']) {
+      const legacy = path.replace('deepu-a-memory-that-still-brings-me-to-tears', 'checking-in') + suffix;
+      assert.ok(netlify.includes('from = "' + legacy + '"\n  to = "' + path + '"\n  status = 301\n  force = true'), legacy);
+    }
+  }
   for (const [language, path, alternate] of [['en', english, bangla], ['bn', bangla, english]]) {
-    const html = await read(path.slice(1));
+    const html = await read(path.slice(1) + (path.endsWith('.html') ? '' : '.html'));
     const article = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(collection.includes('href="' + path + '"'));
     assert.ok(sitemap.includes('<loc>' + origin + path + '</loc>'));
@@ -121,7 +132,7 @@ test('Static story reading times match the published paragraphs at 200 words per
   const links = collection.matchAll(/class="story-btn" href="([^"]+)"/g);
   let count = 0;
   for (const [, path] of links) {
-    const article = await read(path.slice(1));
+    const article = await read(path.slice(1) + (path.endsWith('.html') ? '' : '.html'));
     const paragraphs = [...article.matchAll(/<p>(.*?)<\/p>/gs)];
     const text = paragraphs.map(match => match[1].replace(/<[^>]+>/g, '')).join(' ');
     const minutes = Math.ceil(text.trim().split(/\s+/).length / 200);
@@ -142,8 +153,8 @@ test('Collection and author links lead to both published articles and their soci
   assert.equal(schema['@type'], 'CollectionPage');
   const pastor = await read('pastor/index.html');
   const about = await read('about.html');
-  for (const path of ['/testimonies/checking-in.html', '/bn/testimonies/checking-in.html']) {
-    const article = await read(path.slice(1));
+  for (const path of ['/testimonies/deepu-a-memory-that-still-brings-me-to-tears', '/bn/testimonies/deepu-a-memory-that-still-brings-me-to-tears']) {
+    const article = await read(path.slice(1) + (path.endsWith('.html') ? '' : '.html'));
     const data = JSON.parse(article.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(schema.hasPart.some(part => part['@id'] === data['@id']));
     assert.ok(pastor.includes('href="' + path + '"'));
