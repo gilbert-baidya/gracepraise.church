@@ -541,7 +541,12 @@
             button.addEventListener('click', () => {
                 const target = button.dataset.songbookScroll;
                 if (target === 'saved') $('#savedPlaylistsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                if (target === 'service') $('#servicePlaylistPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (target === 'service') {
+                    const panel = $('#servicePlaylistPanel');
+                    panel?.classList.add('visible');
+                    panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    $('#playlistSongs')?.setAttribute('aria-live', 'polite');
+                }
                 if (target === 'recent') $('#songList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         });

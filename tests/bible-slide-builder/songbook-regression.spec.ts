@@ -69,3 +69,81 @@ test('Songbook content keeps its own language independently of the selected site
   await expect(page.locator('#songContent')).toHaveAttribute('lang', 'en');
   expect(await page.evaluate(() => (window as any).songTextLanguage(null))).toBe('en');
 });
+
+test('empty New Playlist opens the service builder and service playlist deduplicates songs', async ({ page }) => {
+  await mockSongbookSession(page);
+  await page.goto('/songbook.html');
+
+  await expect(page.locator('#servicePlaylistPanel')).toBeHidden();
+  await page.getByRole('button', { name: /New Playlist/ }).click();
+  await expect(page.locator('#servicePlaylistPanel')).toBeVisible();
+  await expect(page.locator('#playlistCount')).toHaveText('0');
+
+  await page.locator('#songbookFilterSidebar [data-language="bangla"]').click();
+  await page.locator('#songList .song-card').first().evaluate((card: HTMLElement) =>
+    card.querySelector<HTMLButtonElement>('.add-to-service-btn')?.click()
+  );
+  await expect(page.locator('#playlistCount')).toHaveText('1');
+
+  await page.evaluate(() => {
+    const firstId = (0, eval)('songsDatabase[0]?.id');
+    if (firstId) {
+      (window as any).toggleServicePlaylist(firstId);
+      (window as any).toggleServicePlaylist(firstId);
+    }
+  });
+  await expect(page.locator('#playlistCount')).toHaveText('1');
+  await page.locator('#playlistSongs .playlist-remove').click();
+  await expect(page.locator('#playlistCount')).toHaveText('0');
+});
+
+test('saved playlist loading waits for complete catalog data and restores without undefined lyrics', async ({ page }) => {
+  await mockSongbookSession(page);
+  page.on('dialog', dialog => dialog.accept().catch(() => {}));
+  await page.goto('/songbook.html');
+
+  await page.locator('#songbookFilterSidebar [data-language="bangla"]').click();
+  await page.locator('#songList .song-card').first().evaluate((card: HTMLElement) =>
+    card.querySelector<HTMLButtonElement>('.add-to-service-btn')?.click()
+  );
+  await expect(page.locator('#playlistCount')).toHaveText('1');
+
+  await page.waitForTimeout(50);
+  const firstPlaylistId = await page.evaluate(() => {
+    const song = (0, eval)('servicePlaylist[0]');
+    if (!song) return null;
+    eval(`database.ref('playlists/test-saved').set(${JSON.stringify({
+      name: 'Synthetic saved playlist',
+      songIds: [song.id],
+      createdBy: 'member@example.test',
+      createdAt: Date.now()
+    })})`);
+    return 'test-saved';
+  });
+  expect(firstPlaylistId).toBe('test-saved');
+
+  await page.evaluate(id => (window as any).loadPlaylistById(id), firstPlaylistId);
+  await expect(page.locator('#playlistCount')).toHaveText('1');
+  await page.evaluate(() => (window as any).startPresentation());
+  await expect(page.locator('#presentationModal')).toBeVisible();
+  await expect(page.locator('#presentationContent')).not.toContainText('undefined');
+  await page.evaluate(() => (window as any).nextSong());
+  await page.evaluate(() => (window as any).exitPresentation());
+  await expect(page.locator('#presentationModal')).toBeHidden();
+});
+
+test('mobile Songbook opens playlist builder and worship controls', async ({ page }) => {
+  await mockSongbookSession(page);
+  await page.goto('/songbook.html');
+
+  await page.getByRole('button', { name: /New Playlist/ }).click();
+  await expect(page.locator('#servicePlaylistPanel')).toBeVisible();
+  await page.locator('#songList .song-card').first().evaluate((card: HTMLElement) =>
+    card.querySelector<HTMLButtonElement>('.add-to-service-btn')?.click()
+  );
+  await expect(page.locator('#playlistCount')).toHaveText('1');
+  await page.evaluate(() => (window as any).startPresentation());
+  await expect(page.locator('#presentationModal')).toBeVisible();
+  await page.evaluate(() => (window as any).exitPresentation());
+  await expect(page.locator('#presentationModal')).toBeHidden();
+});

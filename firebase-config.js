@@ -314,31 +314,46 @@ function displaySavedPlaylists(playlists) {
 
 // Load a specific playlist
 function loadPlaylistById(playlistId) {
-  database.ref(`playlists/${playlistId}`).once('value', (snapshot) => {
+  database.ref(`playlists/${playlistId}`).once('value', async (snapshot) => {
     const playlist = snapshot.val();
-    if (playlist) {
-      // Clear current playlist
-      if (typeof servicePlaylist !== 'undefined') {
-        servicePlaylist.length = 0;
+    if (!playlist) return;
+
+    if (typeof ensureSongsDataLoaded === 'function') {
+      try {
+        await ensureSongsDataLoaded();
+      } catch (error) {
+        console.error('[Songbook] Could not load complete song data for playlist:', error);
+        alert('Could not load complete song data for this playlist. Please try again.');
+        return;
       }
-      
-      // Load songs from database
-      playlist.songIds.forEach(songId => {
-        const song = songsDatabase.find(s => s.id === songId);
-        if (song && typeof servicePlaylist !== 'undefined') {
-          servicePlaylist.push(song);
-        }
-      });
-      
-      if (typeof updateServicePlaylistUI === 'function') {
-        updateServicePlaylistUI();
-      }
-      if (typeof renderSongList === 'function' && typeof getFilteredSongs === 'function') {
-        renderSongList(getFilteredSongs());
-      }
-      
-      alert(`Loaded playlist: ${playlist.name}`);
     }
+
+    const songIds = Array.isArray(playlist.songIds) ? playlist.songIds : [];
+    const restored = [];
+    const seen = new Set();
+    songIds.forEach(songId => {
+      if (seen.has(songId)) return;
+      const song = typeof songsDatabase !== 'undefined'
+        ? songsDatabase.find(candidate => candidate.id === songId)
+        : null;
+      if (song && typeof song.lyrics === 'string') {
+        seen.add(songId);
+        restored.push(song);
+      }
+    });
+
+    if (typeof servicePlaylist !== 'undefined') {
+      servicePlaylist.splice(0, servicePlaylist.length, ...restored);
+    }
+
+    if (typeof updateServicePlaylistUI === 'function') {
+      updateServicePlaylistUI();
+    }
+    if (typeof renderSongList === 'function' && typeof getFilteredSongs === 'function') {
+      renderSongList(getFilteredSongs());
+    }
+
+    alert(`Loaded playlist: ${playlist.name}`);
   });
 }
 
