@@ -32,10 +32,47 @@ export async function mockSongbookSession(page: Page, signedIn = true, delay = 0
         });
         const auth = () => session;
         auth.GoogleAuthProvider = class {};
+        const playlistRecords = {};
         window.firebase = {
           apps: [], initializeApp(config) { this.apps.push({ options: config }); },
           auth,
-          database: () => ({ ref: () => ({ orderByChild: () => ({ once: (_, callback) => callback({ forEach() {} }) }) }) })
+          database: () => ({
+            ref(path) {
+              return {
+                push() {
+                  const id = 'test-playlist-' + Object.keys(playlistRecords).length;
+                  return { set(value) { playlistRecords[id] = value; return Promise.resolve(); } };
+                },
+                set(value) {
+                  const id = String(path).replace(/^playlists\\//, '');
+                  playlistRecords[id] = value;
+                  return Promise.resolve();
+                },
+                orderByChild() {
+                  return { once(_, callback) {
+                    const snapshot = {
+                      forEach(iterator) {
+                        Object.keys(playlistRecords).reverse().forEach(id => iterator({
+                          key: id,
+                          val: () => playlistRecords[id]
+                        }));
+                      }
+                    };
+                    callback(snapshot);
+                  } };
+                },
+                once(_, callback) {
+                  const id = String(path).replace(/^playlists\\//, '');
+                  callback({ val: () => playlistRecords[id] || null });
+                },
+                remove() {
+                  const id = String(path).replace(/^playlists\\//, '');
+                  delete playlistRecords[id];
+                  return Promise.resolve();
+                }
+              };
+            }
+          })
         };
       })();
     ` });

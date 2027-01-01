@@ -714,6 +714,7 @@ async function toggleServicePlaylist(songId) {
         }
         const song = songsDatabase.find(s => s.id === songId);
         if (!song) return;
+        if (servicePlaylist.some(existing => existing.id === songId)) return;
         servicePlaylist.push(song);
     }
     
@@ -804,15 +805,18 @@ function showPresentationMode(song) {
     const title = document.getElementById('presentationTitle');
     const content = document.getElementById('presentationContent');
     const counter = document.getElementById('presentationCounter');
-    
-    title.textContent = song.title;
+
+    if (!song) return;
+    const lyrics = typeof song.lyrics === 'string' ? song.lyrics : '';
+
+    title.textContent = song.title || '';
     modal.lang = 'en';
     title.lang = songTextLanguage(song.title);
-    content.lang = songTextLanguage(song.lyrics);
+    content.lang = songTextLanguage(lyrics);
     
     // Bilingual mode in presentation
     if (showBilingualMode) {
-        const lines = song.lyrics.split('\n');
+        const lines = lyrics.split('\n');
         const bilingualLines = [];
         
         lines.forEach(line => {
@@ -846,7 +850,7 @@ function showPresentationMode(song) {
         
         content.innerHTML = bilingualLines.join('<br>');
     } else {
-        content.innerHTML = song.lyrics.split('\n').map(line =>
+        content.innerHTML = lyrics.split('\n').map(line =>
             '<span lang="' + songTextLanguage(line) + '">' + escapeSongHtml(line) + '</span>'
         ).join('<br>');
     }
